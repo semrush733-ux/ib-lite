@@ -30,9 +30,9 @@ enum _Section { network, vpn, vod, live, subtitles, parental, profiles, wallpape
 // The Google Play build has no VPN and no streaming-service boxes (a player for the customer's
 // own media: no other companies' names on the home screen).
 // The VPN section only shows where the VPN works (the Android app).
-final _sections = [
+List<_Section> get _sections => [
   for (final s in _Section.values)
-    if (!(kPlay && (s == _Section.vpn || s == _Section.streaming)) && !(s == _Section.vpn && !Vpn.available)) s
+    if (!((kPlay || !Backend.feature('streaming')) && s == _Section.streaming) && !(kPlay && s == _Section.vpn) && !(s == _Section.vpn && !Vpn.available)) s
 ];
 
 const _titles = {
@@ -470,6 +470,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Off by default. When it is on, the channel you watched last plays by itself when the app '
             'starts, with the other channels of its category (Up / Down go on from there). Back takes '
             'you to the home screen. Every profile has its own last channel.',
+            style: TextStyle(fontSize: 13, color: C.dim, height: 1.45),
+          ),
+          const SizedBox(height: 24),
+          const Text('QUALITY GUARD',
+              style: TextStyle(fontSize: 13, color: C.dim, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _chip('On', Store.qualityGuard, () => setState(() => Store.setQualityGuard(true))),
+              const SizedBox(width: 10),
+              _chip('Off', !Store.qualityGuard, () => setState(() => Store.setQualityGuard(false))),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'On by default. When a channel keeps stopping and the server lists a lighter version of it '
+            '(for example HD instead of Full HD or 4K), the player offers to switch.',
             style: TextStyle(fontSize: 13, color: C.dim, height: 1.45),
           ),
           const SizedBox(height: 24),
@@ -915,6 +932,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _clearing = false);
   }
 
+  String _historyNote = '';
+
   Widget _cache() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -947,6 +966,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (_cacheNote.isNotEmpty) ...[
           const SizedBox(height: 14),
           Text(_cacheNote, style: const TextStyle(fontSize: 14, color: Color(0xFF2ECC71))),
+        ],
+        const SizedBox(height: 32),
+        Text(t('Recently played').toUpperCase(),
+            style: const TextStyle(fontSize: 13, color: C.dim, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+        const SizedBox(height: 10),
+        const Text(
+          'Empties the lists of recently watched channels, films and series, and the Continue Watching row '
+          'of this profile. Favourites stay.',
+          style: TextStyle(fontSize: 14, color: C.dim, height: 1.5),
+        ),
+        const SizedBox(height: 16),
+        TvFocus(
+          radius: 12,
+          color: const Color(0xFF2A2140),
+          onTap: () {
+            Store.clearRecent();
+            setState(() => _historyNote = t('Recently played was cleared.'));
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.history_toggle_off_rounded, color: Color(0xFFB37BFF)),
+                const SizedBox(width: 12),
+                Text(t('Clear recently played'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
+        ),
+        if (_historyNote.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(_historyNote, style: const TextStyle(fontSize: 14, color: Color(0xFF2ECC71))),
         ],
       ],
     );

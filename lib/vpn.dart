@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'backend.dart';
+
 /// One saved VPN (a WireGuard configuration from the customer's VPN provider).
 class VpnProfile {
   const VpnProfile(this.name, this.config);
@@ -29,7 +31,7 @@ class VpnProfile {
 /// Settings › VPN: saved WireGuard profiles and the tunnel for the whole TV (Android only).
 class Vpn {
   static const _ch = MethodChannel('b1g/device');
-  static bool get available => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get available => !kIsWeb && defaultTargetPlatform == TargetPlatform.android && Backend.feature('vpn');
 
   /// "up" or "down", kept current for the screens that show it.
   static final ValueNotifier<String> state = ValueNotifier('down');

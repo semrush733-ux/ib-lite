@@ -653,6 +653,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _lastStallAt = now;
     Smooth.stalled(_streamKey);
     log('stall: buffer score now ${Smooth.score(_streamKey)}');
+    _qualityGuard();
   }
 
   void _noteCleanRun() {
@@ -1159,26 +1160,95 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _open(startAt: widget.live ? null : _position);
   }
 
-  /// "No sound?": the picture plays but nothing is heard. The same video goes to the other player
-  /// (ExoPlayer <-> MPV) and the choice is remembered for this stream.
-  void _soundOtherWay() {
-    if (!ExoEngine.available) return;
+  /// "Fix playback": no sound, wrong language or a picture that keeps stopping. One press does what
+  /// support would do by hand: back to the first audio track, a bigger buffer for this server, the
+  /// other player (ExoPlayer <-> MPV, remembered for this stream) and the same video opened again.
+  void _fixPlayback() {
+    final other = ExoEngine.available;
     final toMpv = _engineName == 'exo';
-    log('sound: trying ${toMpv ? 'mpv' : 'exo'} for this stream');
-    if (_streamKey.isNotEmpty) {
-      if (toMpv) {
-        Store.addExoNoSound(_streamKey);
-      } else {
-        Store.removeExoNoSound(_streamKey);
+    log('fix playback: engine=$_engineName audio=${_audioTracks.length} size=$_videoSize '
+        'buffer-score=${_streamKey.isEmpty ? 0 : Smooth.score(_streamKey)}');
+    Store.setAudioLanguage('');            // the first audio track plays (a remembered language can be missing here)
+    if (_streamKey.isNotEmpty) Smooth.stalled(_streamKey);   // one step bigger buffer
+    if (other) {
+      if (_streamKey.isNotEmpty) {
+        if (toMpv) {
+          Store.addExoNoSound(_streamKey);
+        } else {
+          Store.removeExoNoSound(_streamKey);
+        }
       }
+      _engineName = toMpv ? 'mpv' : 'exo';
+      _engineSwitched = true;
     }
-    _engineName = toMpv ? 'mpv' : 'exo';
-    _engineSwitched = true;
     _reuseNext = false;
-    if (mounted) setState(() => _status = 'Loading sound…');
+    if (mounted) setState(() => _status = 'Fixing playback…');
     _saveResume();
     _fails = 0;
     _open(startAt: widget.live ? null : _position);
+  }
+
+  // Quality Guard: two stops within four minutes on a channel that has a lighter version.
+  final List<DateTime> _guardStops = [];
+  String _guardKey = '';
+  bool _guardOffered = false;
+
+  void _qualityGuard() {
+    if (!Store.qualityGuard || !widget.live || !mounted || _panelOpen || _childOpen) return;
+    if (_guardKey != _streamKey) {
+      _guardKey = _streamKey;
+      _guardStops.clear();
+      _guardOffered = false;
+    }
+    if (_guardOffered) return;
+    final now = DateTime.now();
+    _guardStops
+      ..add(now)
+      ..removeWhere((t) => now.difference(t) > const Duration(minutes: 4));
+    if (_guardStops.length < 2) return;
+    final names = [for (final e in widget.entries) e.title];
+    final here = qualityRank(qualityInName(names[_index]));
+    int? target;
+    for (final v in otherVersions(names, _index)) {   // best first: the nearest lighter one
+      if (qualityRank(qualityInName(names[v])) > here) {
+        target = v;
+        break;
+      }
+    }
+    if (target == null) return;
+    _guardOffered = true;
+    _offerLighter(target, names[target]);
+  }
+
+  Future<void> _offerLighter(int target, String name) async {
+    _panelOpen = true;
+    _hideTimer?.cancel();
+    log('quality guard: offering ${qualityInName(name)}');
+    final yes = await showDialog<bool>(
+      context: context,
+      barrierColor: const Color(0x66000000),
+      builder: (ctx) => _SidePanel(
+        alignment: Alignment.centerRight,
+        title: 'Slow connection',
+        children: [
+          _PanelNote('This channel keeps stopping. ${qualityInName(name)} needs less internet and plays smoother.'),
+          _PanelRow(
+            label: 'Switch to ${qualityInName(name)}',
+            selected: false,
+            autofocus: true,
+            onTap: () => Navigator.of(ctx).pop(true),
+          ),
+          _PanelRow(label: 'Keep this quality', selected: false, onTap: () => Navigator.of(ctx).pop(false)),
+        ],
+      ),
+    );
+    _panelOpen = false;
+    if (!mounted) return;
+    if (yes == true) {
+      _tuneTo(target);
+    } else {
+      _showOverlay();
+    }
   }
 
   void _chooseFit(int fit) {
@@ -1209,15 +1279,15 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
             children: [
               const _PanelHeading('Audio'),
               if (_audioTracks.isEmpty) const _PanelNote('This stream has one audio track.'),
-              if (ExoEngine.available)
-                _PanelRow(
-                  label: t('No sound? Try another way'),
-                  selected: false,
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _soundOtherWay();
-                  },
-                ),
+              _PanelRow(
+                label: t('Fix playback'),
+                selected: false,
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _fixPlayback();
+                },
+              ),
+              const _PanelNote('Press it when there is no sound, the language is wrong or the picture keeps stopping.'),
               for (var i = 0; i < _audioTracks.length; i++)
                 _PanelRow(
                   label: trackLabel(_audioTracks[i].language, _audioTracks[i].title, i + 1),

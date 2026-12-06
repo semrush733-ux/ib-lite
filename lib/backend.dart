@@ -126,6 +126,33 @@ Map<String, String> registrationIds(dynamic fromDevice) {
   return out;
 }
 
+/// A message from the website ("Maintenance tonight", "Renew before 1 Jan"). Shown once per [id].
+class BNotice {
+  const BNotice({required this.id, required this.title, required this.message, this.buttonLabel = '', this.buttonUrl = ''});
+  final String id;
+  final String title;
+  final String message;
+  final String buttonLabel;
+  final String buttonUrl;
+
+  static BNotice? fromJson(dynamic j) {
+    if (j is! Map) return null;
+    final id = (j['id'] ?? '').toString().trim();
+    final message = (j['message'] ?? '').toString().trim();
+    if (id.isEmpty || message.isEmpty) return null;
+    final until = int.tryParse((j['until'] ?? '').toString()) ?? 0;   // unix seconds, 0 = no end
+    if (until > 0 && DateTime.now().millisecondsSinceEpoch ~/ 1000 > until) return null;
+    final url = (j['button_url'] ?? '').toString().trim();
+    return BNotice(
+      id: id,
+      title: (j['title'] ?? '').toString().trim(),
+      message: message,
+      buttonLabel: (j['button_label'] ?? '').toString().trim(),
+      buttonUrl: url.startsWith('http') ? url : '',
+    );
+  }
+}
+
 /// A newer version of the app, announced by the website.
 class BUpdate {
   BUpdate({
@@ -237,6 +264,21 @@ class Backend {
   /// The newest app version the website knows about (null: none announced).
   static BUpdate? update;
 
+  /// Switches from the website (Settings › Cloud Notices): a feature is on unless the website says
+  /// `false`. Kept on the device so a switch also holds without the website.
+  static Map<String, bool> features = {};
+  static bool feature(String name) => features[name] ?? true;
+
+  /// The message to show now: set by the website, not shown on this device before.
+  static BNotice? notice;
+  static BNotice? get noticeToShow {
+    final n = notice;
+    if (n == null) return null;
+    return (_p?.getString('b1g_notice_seen') ?? '') == n.id ? null : n;
+  }
+
+  static Future<void> noticeSeen(BNotice n) async => _p?.setString('b1g_notice_seen', n.id);
+
   /// This installation (from Android): versionCode and versionName.
   static int appVersionCode = 0;
   static String appVersionName = '';
@@ -273,6 +315,10 @@ class Backend {
     licChecked = ms > 0 ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
     serverUrl = _p!.getString('b1g_server_url') ?? '';
     serverName = _p!.getString('b1g_server_name') ?? '';
+    try {
+      final f = jsonDecode(_p!.getString('b1g_features') ?? '{}');
+      if (f is Map) features = {for (final e in f.entries) e.key.toString(): e.value == true};
+    } catch (_) {}
     try {
       final v = await _device.invokeMethod<dynamic>('appVersion');
       if (v is Map) {
@@ -467,6 +513,18 @@ class Backend {
       } else {
         update = BUpdate.fromJson(data['update']);
       }
+      // Notice and feature switches from the website.
+      final f = data['features'];
+      final next = <String, bool>{};
+      if (f is Map) {
+        for (final e in f.entries) {
+          final v = e.value;
+          next[e.key.toString()] = !(v == false || v == 0 || v == '0' || v == 'false');
+        }
+      }
+      features = next;
+      await _p?.setString('b1g_features', jsonEncode(next));
+      notice = BNotice.fromJson(data['notice']);
       log('backend config server=${serverUrl.isEmpty ? 'none' : 'set'} '
           'update=${update?.versionCode ?? 0} app=$appVersionCode');
       changes.value++;

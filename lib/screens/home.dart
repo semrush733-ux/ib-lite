@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
 
 import '../backend.dart';
@@ -87,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Every list downloads once in the background, out of the player's way.
     ListPrefetch.start(widget.api);
     Backend.changes.addListener(_onBackendChange);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeNotice());
     Backend.refreshSignal.addListener(_onRefreshSignal);
     if (_account == null) _refreshAccount();
     // A few seconds after start: pick up a new server / login set on the website.
@@ -180,6 +182,45 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onBackendChange() {
     if (mounted) setState(() {});
+    _maybeNotice();
+  }
+
+  bool _noticeOpen = false;
+
+  /// A message set on the website (Cloud Notices): shown once on this device.
+  Future<void> _maybeNotice() async {
+    final n = Backend.noticeToShow;
+    if (n == null || _noticeOpen || !mounted || widget.demo) return;
+    _noticeOpen = true;
+    log('notice shown id=${n.id}');
+    await Backend.noticeSeen(n);
+    if (!mounted) {
+      _noticeOpen = false;
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.panel,
+        title: n.title.isEmpty ? null : Text(n.title),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: SingleChildScrollView(child: Text(n.message, style: const TextStyle(height: 1.5))),
+        ),
+        actions: [
+          if (n.buttonUrl.isNotEmpty && n.buttonLabel.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                launchUrl(Uri.parse(n.buttonUrl), mode: LaunchMode.externalApplication);
+                Navigator.of(ctx).pop();
+              },
+              child: Text(n.buttonLabel),
+            ),
+          TextButton(autofocus: true, onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK')),
+        ],
+      ),
+    );
+    _noticeOpen = false;
   }
 
   /// The saved playlist is used straight away and checked in the background.

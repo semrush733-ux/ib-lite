@@ -37,7 +37,7 @@ const kStreamingServices = <StreamingService>[
 
 /// The boxes switched on in Settings, in the order above (none in the Google Play build).
 List<StreamingService> enabledStreaming() =>
-    kPlay ? const <StreamingService>[] : [for (final s in kStreamingServices) if (Store.streamingOn(s.id)) s];
+    (kPlay || !Backend.feature('streaming')) ? const <StreamingService>[] : [for (final s in kStreamingServices) if (Store.streamingOn(s.id)) s];
 
 const _accentFrom = 'àáâãäåèéêëìíîïòóôõöùúûüçñ';
 const _accentTo = 'aaaaaaeeeeiiiiooooouuuucn';

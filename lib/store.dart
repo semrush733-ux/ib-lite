@@ -215,6 +215,17 @@ class Store {
     return list;
   }
 
+  /// Settings › Clear Cache › "Clear recently played": empties the recently watched lists and the
+  /// Continue Watching row of the current profile. Favourites and resume spots of films stay.
+  static void clearRecent() {
+    for (final k in XKind.values) {
+      _recent[k] = <XItem>[];
+      _p.remove(_pk('recent_${k.name}'));
+    }
+    _cw = <Map<String, dynamic>>[];
+    _p.remove(_pk('cw'));
+  }
+
   static void addRecent(XItem item) {
     final list = recents(item.kind);
     list.removeWhere((f) => f.id == item.id);
@@ -385,6 +396,10 @@ class Store {
   /// Windows: interlaced channels are deinterlaced (false: this computer could not keep up).
   static bool get winDeint => _p.getBool('win_deint') ?? true;
   static void setWinDeint(bool v) => _p.setBool('win_deint', v);
+
+  /// Settings › Live Player › Quality Guard: offer a lighter version of a channel that keeps stopping.
+  static bool get qualityGuard => _p.getBool('quality_guard') ?? true;
+  static void setQualityGuard(bool v) => _p.setBool('quality_guard', v);
 
   /// Streams whose sound ExoPlayer cannot decode on this device: they play on MPV.
   static List<String> get exoNoSound => _p.getStringList('exo_no_sound') ?? const [];

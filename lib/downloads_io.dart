@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'backend.dart';
 import 'config.dart';
 import 'downloads_core.dart';
 import 'prefetch.dart' show Playback;
@@ -24,7 +25,7 @@ class Downloads extends ChangeNotifier {
   static final Downloads i = Downloads._();
 
   /// Android (TV, Fire TV, phones) and Windows; not in the Google Play build.
-  static bool get available => !kPlay && (Platform.isAndroid || Platform.isWindows);
+  static bool get available => !kPlay && Backend.feature('downloads') && (Platform.isAndroid || Platform.isWindows);
 
   /// Other places that may be playing a video (the live preview registers itself here).
   static final Set<bool Function()> watchers = {};
