@@ -146,6 +146,17 @@ class ExoEngine(
         private var released = false
         private var tracks: Tracks = Tracks.EMPTY
         private var decoder = ""
+        // Sound watch: a stream that has audio but no audio decoder / sink working is silent.
+        private var audioMime = ""
+        private var audioDecoderUp = false
+        private var audioReported = false
+
+        private fun reportSilent(why: String) {
+            if (audioReported || released) return
+            audioReported = true
+            send(id, "log", mapOf("text" to "silent sound ($why, mime=$audioMime)"))
+            send(id, "noaudio", mapOf("mime" to audioMime))
+        }
         private var dropped = 0
         private var enhance = 0
         private var outW = 1920
@@ -236,11 +247,16 @@ class ExoEngine(
                             if (g.isTrackSupported(i, false)) playable++
                         }
                     }
-                    if (audio > 0 && playable == 0) send(id, "noaudio", mapOf("mime" to mime))
+                    audioMime = mime
+                    if (audio > 0 && playable == 0) { audioReported = true; send(id, "noaudio", mapOf("mime" to mime)) }
                 }
 
                 override fun onRenderedFirstFrame() {
                     send(id, "firstframe")
+                    // 7 s later: picture plays, the stream has sound, but no audio decoder ever started.
+                    main.postDelayed({
+                        if (!released && audioMime.isNotEmpty() && !audioDecoderUp && player.isPlaying) reportSilent("no audio decoder")
+                    }, 7000)
                     watchSurfaceTexture()
                 }
 
@@ -257,6 +273,23 @@ class ExoEngine(
                     initializationDurationMs: Long,
                 ) {
                     decoder = decoderName
+                }
+
+                override fun onAudioDecoderInitialized(
+                    eventTime: AnalyticsListener.EventTime,
+                    decoderName: String,
+                    initializedTimestampMs: Long,
+                    initializationDurationMs: Long,
+                ) {
+                    audioDecoderUp = true
+                }
+
+                override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
+                    reportSilent("audio output error")
+                }
+
+                override fun onAudioCodecError(eventTime: AnalyticsListener.EventTime, audioCodecError: Exception) {
+                    reportSilent("audio codec error")
                 }
 
                 override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
