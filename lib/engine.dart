@@ -125,6 +125,8 @@ class MpvEngine extends PlaybackEngine {
 
   final bool live;
   final bool direct;
+  /// Small buffers: several pictures at once (multi-view) must not use up the memory.
+  bool compact = false;
   /// Seconds to refill after the buffer ran dry (smart buffer); null = the standard.
   String? pauseWait;
   late final Player player;
@@ -183,8 +185,8 @@ class MpvEngine extends PlaybackEngine {
       set('cache-pause-wait', pauseWait ?? (live ? '1' : '2')),
       set('demuxer-readahead-secs', live ? '10' : '60'),
       // Weak boxes (1-2 GB) get smaller buffers so a long film cannot use up their memory.
-      set('demuxer-max-bytes', live ? (_weak ? '32MiB' : '64MiB') : (_weak ? '64MiB' : '128MiB')),
-      set('demuxer-max-back-bytes', live ? (_weak ? '8MiB' : '16MiB') : (_weak ? '16MiB' : '32MiB')),
+      set('demuxer-max-bytes', compact ? '16MiB' : live ? (_weak ? '32MiB' : '64MiB') : (_weak ? '64MiB' : '128MiB')),
+      set('demuxer-max-back-bytes', compact ? '4MiB' : live ? (_weak ? '8MiB' : '16MiB') : (_weak ? '16MiB' : '32MiB')),
       if (!live) set('demuxer-seekable-cache', 'yes'),
       // Windows draws through ANGLE, where direct rendering is not offered: mpv decides.
       set('vd-lavc-dr', _windows ? 'auto' : 'yes'),

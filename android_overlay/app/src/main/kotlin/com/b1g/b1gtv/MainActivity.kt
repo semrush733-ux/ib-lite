@@ -22,6 +22,43 @@ class MainActivity : FlutterActivity() {
     private val vpn by lazy { VpnHelper(this) }
     // Alexa / Google Assistant commands for the player, and the app's own microphone.
     private var voice: VoiceHelper? = null
+    // Picture-in-Picture: the player screen arms it; Home then shrinks the video into a small window.
+    private var pipChannel: MethodChannel? = null
+    private var pipArmed = false
+
+    private fun pipSupported(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    @android.annotation.SuppressLint("NewApi")
+    private fun enterPip(): Boolean {
+        if (!pipSupported()) return false
+        return try {
+            // Flutter hears about it before the activity pauses, so the player does not let go of the stream.
+            pipChannel?.invokeMethod("pip", true)
+            val params = android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(android.util.Rational(16, 9))
+                .build()
+            val ok = enterPictureInPictureMode(params)
+            if (!ok) pipChannel?.invokeMethod("pip", false)
+            ok
+        } catch (e: Exception) {
+            pipChannel?.invokeMethod("pip", false)
+            false
+        }
+    }
+
+    @android.annotation.SuppressLint("NewApi")
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (pipArmed && !isInPictureInPictureMode) enterPip()
+    }
+
+    @android.annotation.SuppressLint("NewApi")
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipChannel?.invokeMethod("pip", isInPictureInPictureMode)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Video chips that pad their pictures (Fire TV 4K / 4K Max...): MPV's textures too must
@@ -183,6 +220,19 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         exo = ExoEngine(applicationContext, flutterEngine.renderer, flutterEngine.dartExecutor.binaryMessenger)
         voice = VoiceHelper(this, flutterEngine.dartExecutor.binaryMessenger)
+        pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "b1g/pip").also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "supported" -> result.success(pipSupported())
+                    "arm" -> {
+                        pipArmed = call.arguments == true
+                        result.success(null)
+                    }
+                    "enter" -> result.success(enterPip())
+                    else -> result.notImplemented()
+                }
+            }
+        }
         // The player asks to keep the screen awake while a stream is open.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "b1g/device")
             .setMethodCallHandler { call, result ->
@@ -306,6 +356,8 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         exo?.disposeAll()
         exo = null
+        pipChannel?.setMethodCallHandler(null)
+        pipChannel = null
         voice?.release()
         voice = null
         super.cleanUpFlutterEngine(flutterEngine)

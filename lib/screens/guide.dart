@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../i18n.dart';
 import '../input_mode.dart';
 import '../reminders.dart';
 import '../theme.dart';
@@ -68,6 +69,10 @@ class _GuideScreenState extends State<GuideScreen> {
   Timer? _loadTimer;
   Timer? _clockTimer;
 
+  // Find: search the guide by programme or channel name, and "On now" for every channel.
+  bool _finding = false;
+  final TextEditingController _q = TextEditingController();
+
   late int _row;
   late DateTime _cursor; // the time the selection follows
   late DateTime _viewStart; // left edge of the time line
@@ -88,6 +93,9 @@ class _GuideScreenState extends State<GuideScreen> {
       _jumpToRow(center: true);
       _focus.requestFocus();
     });
+    _q.addListener(() {
+      if (_finding && mounted) setState(() {});
+    });
     _scheduleLoad();
   }
 
@@ -97,6 +105,7 @@ class _GuideScreenState extends State<GuideScreen> {
     _clockTimer?.cancel();
     _scroll.dispose();
     _focus.dispose();
+    _q.dispose();
     super.dispose();
   }
 
@@ -144,6 +153,197 @@ class _GuideScreenState extends State<GuideScreen> {
       });
     }
     if (mounted) setState(() {});
+  }
+
+  // --------------------------------------------------------------------- find
+
+  /// Most channels whose guide is fetched for Find (nearest the selected one first).
+  static const int _findMax = 400;
+
+  void _openFind() {
+    if (widget.entries.isEmpty) return;
+    setState(() => _finding = true);
+    // Fetch the guide of the other channels too, so a programme can be found on any of them.
+    final order = <int>[];
+    final n = widget.entries.length;
+    for (var d = 0; d < n && order.length < _findMax; d++) {
+      for (final i in {(_row + d) % n, (_row - d + n) % n}) {
+        if (!order.contains(i) && order.length < _findMax) order.add(i);
+      }
+    }
+    _queue
+      ..clear()
+      ..addAll(order);
+    _pump();
+  }
+
+  void _closeFind() {
+    setState(() {
+      _finding = false;
+      _q.clear();
+    });
+    _focus.requestFocus();
+    _scheduleLoad();
+  }
+
+  /// Channels with a programme that matches [words]; with no words, every channel with a
+  /// programme on now. One line per channel: what is on now, else the next match.
+  List<({int row, XEpg? epg})> _hits(List<String> words) {
+    final now = DateTime.now();
+    final out = <({int row, XEpg? epg})>[];
+    for (var i = 0; i < widget.entries.length; i++) {
+      final list = _list(i);
+      XEpg? current;
+      for (final e in list) {
+        if (!e.start.isAfter(now) && e.end.isAfter(now)) {
+          current = e;
+          break;
+        }
+      }
+      if (words.isEmpty) {
+        if (current != null) out.add((row: i, epg: current));
+        continue;
+      }
+      final nameHit = words.every((w) => widget.entries[i].title.toLowerCase().contains(w));
+      XEpg? match;
+      for (final e in list) {
+        if (e.end.isBefore(now)) continue;
+        final text = e.title.toLowerCase();
+        if (words.every(text.contains)) {
+          match = e;
+          break;
+        }
+      }
+      if (match != null) {
+        out.add((row: i, epg: match));
+      } else if (nameHit) {
+        out.add((row: i, epg: current));
+      }
+    }
+    return out;
+  }
+
+  void _pickHit(({int row, XEpg? epg}) h) {
+    final now = DateTime.now();
+    final e = h.epg;
+    if (e == null || (!e.start.isAfter(now) && e.end.isAfter(now))) {
+      Navigator.of(context).pop(GuideResult.channel(h.row));
+      return;
+    }
+    setState(() {
+      _row = h.row;
+      _cursor = e.start.add(const Duration(minutes: 1));
+      _viewStart = _floor30(_cursor).subtract(const Duration(minutes: 30));
+      _finding = false;
+      _q.clear();
+    });
+    _focus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToRow(center: true));
+    _scheduleLoad();
+  }
+
+  Widget _findView() {
+    final words = _q.text.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final hits = _hits(words);
+    final total = math.min(widget.entries.length, _findMax);
+    final loaded = _epg.length;
+    final working = loaded < total && (_loading.isNotEmpty || _queue.isNotEmpty);
+    final now = DateTime.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          ExcludeFocus(
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded, color: C.text),
+              onPressed: _closeFind,
+            ),
+          ),
+          Expanded(
+            child: TvField(
+              controller: _q,
+              label: t('Programme or channel'),
+              icon: Icons.search_rounded,
+              autofocus: true,
+              action: TextInputAction.search,
+              onSubmitted: (_) {},
+            ),
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(52, 8, 0, 8),
+          child: Text(
+            words.isEmpty
+                ? '${t('On now')}: ${hits.length} ${t('channels')}'
+                : '${hits.length} ${t('found')}',
+            style: const TextStyle(color: C.dim, fontSize: 13.5),
+          ),
+        ),
+        if (working)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: LinearProgressIndicator(value: total == 0 ? null : (loaded / total).clamp(0.0, 1.0), minHeight: 3),
+          ),
+        Expanded(
+          child: hits.isEmpty
+              ? Center(
+                  child: Text(working ? t('Reading the guide...') : t('Nothing found in the guide.'),
+                      style: const TextStyle(color: C.dim, fontSize: 15)),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  itemCount: hits.length,
+                  itemBuilder: (context, i) {
+                    final h = hits[i];
+                    final entry = widget.entries[h.row];
+                    final e = h.epg;
+                    final live = e != null && !e.start.isAfter(now) && e.end.isAfter(now);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: TvFocus(
+                        radius: 10,
+                        color: C.card,
+                        onTap: () => _pickHit(h),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          child: Row(children: [
+                            SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: NetImage(entry.logo, fit: BoxFit.contain, cacheWidth: 96),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(e?.title ?? entry.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    e == null
+                                        ? entry.title
+                                        : '${entry.title}  ·  ${live ? t('now') : _day(e.start)} ${_clock(e.start)} – ${_clock(e.end)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13, color: C.dim),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (live) _badge('LIVE NOW', C.danger),
+                            if (e != null && !live) _badge('COMING UP', const Color(0xFF4AA3FF)),
+                          ]),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
   }
 
   // --------------------------------------------------------------- selection
@@ -292,8 +492,11 @@ class _GuideScreenState extends State<GuideScreen> {
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
+    if (_finding) return KeyEventResult.ignored;
     final k = event.logicalKey;
-    if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.channelUp) {
+    if (k == LogicalKeyboardKey.contextMenu || k == LogicalKeyboardKey.keyF || k == LogicalKeyboardKey.slash) {
+      if (event is KeyDownEvent) _openFind();
+    } else if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.channelUp) {
       _moveRow(-1);
     } else if (k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.channelDown) {
       _moveRow(1);
@@ -322,7 +525,12 @@ class _GuideScreenState extends State<GuideScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: !_finding,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _finding) _closeFind();
+      },
+      child: Scaffold(
       backgroundColor: C.bg,
       body: Focus(
         focusNode: _focus,
@@ -331,7 +539,7 @@ class _GuideScreenState extends State<GuideScreen> {
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
-            child: Column(
+            child: _finding ? _findView() : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
@@ -345,6 +553,17 @@ class _GuideScreenState extends State<GuideScreen> {
                         ),
                       ),
                     Expanded(child: _details()),
+                    const SizedBox(width: 8),
+                    ExcludeFocus(
+                      child: Column(children: [
+                        IconButton(
+                          tooltip: t('Find a programme or channel'),
+                          icon: const Icon(Icons.search_rounded, color: C.accent, size: 30),
+                          onPressed: _openFind,
+                        ),
+                        Text(t('Find'), style: const TextStyle(fontSize: 12, color: C.dim)),
+                      ]),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -361,7 +580,7 @@ class _GuideScreenState extends State<GuideScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  '↑ ↓ channel     ← → programme     OK watch (past: from the recording, coming up: remind me)     ⏯ back to now',
+                  '↑ ↓ channel     ← → programme     OK watch (past: from the recording, coming up: remind me)     ⏯ back to now     Menu = find',
                   style: TextStyle(fontSize: 12, color: C.dim),
                 ),
               ],
@@ -369,7 +588,7 @@ class _GuideScreenState extends State<GuideScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _details() {

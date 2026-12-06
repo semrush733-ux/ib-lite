@@ -16,6 +16,7 @@ import '../parental.dart';
 import '../report.dart';
 import '../store.dart';
 import '../streaming.dart';
+import '../sync.dart';
 import '../subtitle_style.dart';
 import '../theme.dart';
 import '../voice.dart';
@@ -490,6 +491,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: TextStyle(fontSize: 13, color: C.dim, height: 1.45),
           ),
           const SizedBox(height: 24),
+          const Text('PICTURE IN PICTURE',
+              style: TextStyle(fontSize: 13, color: C.dim, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _chip('On', Store.autoPip, () => setState(() => Store.setAutoPip(true))),
+              const SizedBox(width: 10),
+              _chip('Off', !Store.autoPip, () => setState(() => Store.setAutoPip(false))),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'On by default (phones and TVs that offer it). Press Home while a channel or film plays and the '
+            'picture goes on in a small window, so you can use another app. The PiP button in the player does '
+            'the same.',
+            style: TextStyle(fontSize: 13, color: C.dim, height: 1.45),
+          ),
+          const SizedBox(height: 24),
           const Text('REMOTE SHORTCUTS IN LIVE TV',
               style: TextStyle(fontSize: 13, color: C.dim, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
           const SizedBox(height: 10),
@@ -645,10 +664,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // -------------------------------------------------------------- categories
 
+  Widget _syncBlock() {
+    final on = Store.cloudSync && (Backend.features['sync'] == true);
+    final ok = CloudSync.lastOk;
+    final status = !on
+        ? ''
+        : CloudSync.note.isNotEmpty
+            ? CloudSync.note
+            : ok == null
+                ? ''
+                : 'Synced at ${ok.hour.toString().padLeft(2, '0')}:${ok.minute.toString().padLeft(2, '0')}.';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text('Same favourites on all my devices',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(width: 16),
+            _chip('On', Store.cloudSync, () {
+              setState(() => Store.setCloudSync(true));
+              CloudSync.pull(now: true).then((_) {
+                if (mounted) setState(() {});
+              });
+            }),
+            const SizedBox(width: 10),
+            _chip('Off', !Store.cloudSync, () => setState(() => Store.setCloudSync(false))),
+            if (on) ...[
+              const SizedBox(width: 10),
+              _chip('Sync now', false, () async {
+                await CloudSync.pull(now: true);
+                if (mounted) setState(() {});
+              }),
+            ],
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Favourites, their order and hidden channels are kept on our website under a coded name of your '
+          'playlist account (no name, no password), so another device with the same playlist shows the '
+          'same lists.${status.isEmpty ? '' : '  $status'}',
+          style: const TextStyle(fontSize: 13, color: C.dim, height: 1.4),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
   Widget _categories() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if ((Backend.features['sync'] == true) && Backend.configured) _syncBlock(),
         const Text('Untick a category to hide it everywhere in the app. Tick it again to bring it back. '
             'To move a category, hold OK on it in Live TV, Movies or Series.',
             style: TextStyle(fontSize: 13.5, color: C.dim)),
@@ -656,6 +723,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Row(
           children: [
             Expanded(child: _kindTabs()),
+            if (Store.hiddenItems().isNotEmpty) ...[
+              _chip('Hidden channels (${Store.hiddenItems().length})', false, _hiddenItemsDialog),
+              const SizedBox(width: 10),
+            ],
             if (Store.categoryOrder(_kind).isNotEmpty)
               _chip('Original order', false, () async {
                 Store.setCategoryOrder(_kind, const []);
@@ -682,6 +753,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// The single channels and titles hidden with "Hide" (hold OK): show them again one by one.
+  Future<void> _hiddenItemsDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) {
+        final list = Store.hiddenItems();
+        return AlertDialog(
+          backgroundColor: C.panel,
+          title: Text(t('Hidden channels and titles')),
+          content: SizedBox(
+            width: 420,
+            child: list.isEmpty
+                ? Text(t('Nothing is hidden.'), style: const TextStyle(color: C.dim))
+                : SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < list.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: TvFocus(
+                              autofocus: i == 0,
+                              radius: 10,
+                              color: C.card,
+                              onTap: () {
+                                Store.setItemHidden(list[i], false);
+                                setLocal(() {});
+                                if (mounted) setState(() {});
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                child: Row(children: [
+                                  Expanded(
+                                    child: Text(list[i].name,
+                                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(t('Show'), style: const TextStyle(color: C.accent, fontWeight: FontWeight.w700)),
+                                ]),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+          actions: [
+            if (list.isNotEmpty)
+              TextButton(
+                onPressed: () {
+                  Store.clearHiddenItems();
+                  setLocal(() {});
+                  if (mounted) setState(() {});
+                },
+                child: Text(t('Show all')),
+              ),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t('Close'))),
+          ],
+        );
+      }),
     );
   }
 

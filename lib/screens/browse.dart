@@ -16,7 +16,11 @@ import '../theme.dart';
 import '../voice.dart';
 import '../widgets.dart';
 import '../xtream.dart';
+import '../cast.dart';
+import 'cast_dialog.dart';
 import 'guide.dart';
+import 'item_menu.dart';
+import 'multiview.dart';
 import 'movie.dart';
 import 'player.dart';
 import 'series.dart';
@@ -690,6 +694,61 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
     _select(id, name);
   }
 
+  /// Hold OK (long press) on a channel or title: favourite, order, hide, multi-view, cast.
+  Future<void> _itemMenu(XItem item, List<XItem> items) async {
+    final fav = Store.isFavourite(item);
+    final inFav = _selected == _favId;
+    final live = _live;
+    final actions = <MenuAction>[
+      MenuAction('fav', fav ? Icons.star_rounded : Icons.star_border_rounded,
+          fav ? 'Remove from Favourites' : 'Add to Favourites'),
+      if (inFav) ...const [
+        MenuAction('top', Icons.vertical_align_top_rounded, 'Move to the top'),
+        MenuAction('up', Icons.arrow_upward_rounded, 'Move up'),
+        MenuAction('down', Icons.arrow_downward_rounded, 'Move down'),
+      ],
+      if (live) const MenuAction('multi', Icons.grid_view_rounded, 'Watch with other channels (Multi-view)'),
+      if (live && Cast.available) const MenuAction('cast', Icons.cast_rounded, 'Cast to TV'),
+      MenuAction('hide', Icons.visibility_off_rounded, _live ? 'Hide this channel' : 'Hide this title', danger: true),
+    ];
+    final pick = await showActionMenu(context, title: item.name, actions: actions);
+    if (!mounted || pick == null) return;
+    switch (pick) {
+      case 'fav':
+        _toggleFavourite(item);
+      case 'top':
+      case 'up':
+      case 'down':
+        if (Store.moveFavourite(item, delta: pick == 'up' ? -1 : 1, toTop: pick == 'top')) {
+          setState(() => _items = List<XItem>.of(Store.favourites(widget.kind)));
+        }
+      case 'multi':
+        await _openMultiView(item, items);
+      case 'cast':
+        final urls = widget.api.liveUrlsFor(item, Store.liveFormat);
+        if (urls.isNotEmpty) await castToTv(context, title: item.name, url: urls.first, beforeSend: _stopPreview);
+      case 'hide':
+        Store.setItemHidden(item, true);
+        log('hide ${widget.kind.name}');
+        setState(() => _items = _items?.where(Store.allowed).toList());
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 4),
+            behavior: SnackBarBehavior.floating,
+            width: 420,
+            content: Text(t('Hidden. Show it again in Settings > Hidden channels.'), textAlign: TextAlign.center),
+          ));
+    }
+  }
+
+  Future<void> _openMultiView(XItem first, List<XItem> items) async {
+    await _stopPreview();
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => MultiViewScreen(api: widget.api, channels: items, first: first)));
+  }
+
   void _toggleFavourite(XItem item) {
     final added = Store.toggleFavourite(item);
     log('favourite ${added ? 'added' : 'removed'}');
@@ -921,6 +980,8 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
                 const SizedBox(width: 8),
                 _paneButton(fav ? Icons.star_rounded : Icons.star_border_rounded, t('Favourite'),
                     () => _toggleFavourite(item)),
+                const SizedBox(width: 8),
+                _paneButton(Icons.grid_view_rounded, t('Multi-view'), () => _openMultiView(item, _items ?? const [])),
               ],
             ),
             const SizedBox(height: 10),
@@ -1398,7 +1459,7 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
           final item = items[index];
           final fav = Store.isFavourite(item);
           void open() => _openItem(items, index);
-          void hold() => _toggleFavourite(item);
+          void hold() => _itemMenu(item, items);
           return _live
               ? _ChannelTile(
                   item: item,

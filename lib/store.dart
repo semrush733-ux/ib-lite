@@ -13,6 +13,7 @@ class Store {
 
   static Future<void> init() async {
     _p = await SharedPreferences.getInstance();
+    _hidItems = null;
     _fav.clear();
     _recent.clear();
     _resume = null;
@@ -101,6 +102,7 @@ class Store {
       if (_isPersonalKey(k)) await _p.remove(k);
     }
     _fav.clear();
+    _hidItems = null;
     _recent.clear();
     _resume = null;
     _cw = null;
@@ -193,8 +195,151 @@ class Store {
     } else {
       list.insert(0, item);
     }
-    _p.setStringList(_pk('fav_${item.kind.name}'), list.map((f) => jsonEncode(f.toJson())).toList());
+    _saveFavourites(item.kind);
+    _syncChanged();
     return index < 0;
+  }
+
+  static void _saveFavourites(XKind kind) {
+    _p.setStringList(_pk('fav_${kind.name}'), favourites(kind).map((f) => jsonEncode(f.toJson())).toList());
+  }
+
+  /// The customer's own order of favourites: moves one place up (-1) or down (+1); [toTop] first.
+  /// Returns false when it cannot move any further.
+  static bool moveFavourite(XItem item, {int delta = 0, bool toTop = false}) {
+    final list = favourites(item.kind);
+    final from = list.indexWhere((f) => f.id == item.id);
+    if (from < 0) return false;
+    final to = toTop ? 0 : (from + delta).clamp(0, list.length - 1);
+    if (to == from) return false;
+    final it = list.removeAt(from);
+    list.insert(to, it);
+    _saveFavourites(item.kind);
+    _syncChanged();
+    return true;
+  }
+
+  // ---- hidden channels and titles (hold OK > Hide) ----
+  // One channel or title the customer does not want to see any more; a whole category is hidden in
+  // Settings › Manage categories. They can be shown again in Settings › Hidden channels.
+  static List<XItem>? _hidItems;
+  static Set<String> _hidIds = {};
+  static String _hidFor = '\u0000';
+
+  static void _loadHidden() {
+    final account = _accountKey;
+    if (_hidItems != null && _hidFor == account) return;
+    final list = <XItem>[];
+    for (final raw in _p.getStringList('hidden_items|$account') ?? const <String>[]) {
+      try {
+        final item = XItem.fromJson(jsonDecode(raw));
+        if (item != null) list.add(item);
+      } catch (_) {}
+    }
+    _hidItems = list;
+    _hidIds = {for (final i in list) '${i.kind.name}|${i.id}'};
+    _hidFor = account;
+  }
+
+  static List<XItem> hiddenItems() {
+    _loadHidden();
+    return List<XItem>.of(_hidItems!);
+  }
+
+  static bool isItemHidden(XItem item) {
+    _loadHidden();
+    return _hidIds.isNotEmpty && _hidIds.contains('${item.kind.name}|${item.id}');
+  }
+
+  static void setItemHidden(XItem item, bool hidden) {
+    _loadHidden();
+    final key = '${item.kind.name}|${item.id}';
+    final list = _hidItems!;
+    if (hidden) {
+      if (_hidIds.contains(key)) return;
+      list.insert(0, item);
+      // A hidden channel is also taken off the Favourites.
+      if (isFavourite(item)) toggleFavourite(item);
+    } else {
+      list.removeWhere((i) => '${i.kind.name}|${i.id}' == key);
+    }
+    _hidIds = {for (final i in list) '${i.kind.name}|${i.id}'};
+    _p.setStringList('hidden_items|$_accountKey', list.map((i) => jsonEncode(i.toJson())).toList());
+    _syncChanged();
+  }
+
+  static void clearHiddenItems() {
+    _loadHidden();
+    _hidItems = [];
+    _hidIds = {};
+    _p.remove('hidden_items|$_accountKey');
+    _syncChanged();
+  }
+
+  // ---- cloud sync (favourites and hidden channels between the customer's devices) ----
+  // Only the main profile is synced. Settings › Manage Categories switches it off.
+
+  /// Set by [CloudSync]: called after a favourite or hidden channel changed on this device.
+  static void Function()? onSyncChange;
+
+  static void _syncChanged() {
+    if (profileId != 'main') return;
+    _p.setBool('sync_dirty', true);
+    onSyncChange?.call();
+  }
+
+  static bool get cloudSync => _p.getBool('cloud_sync') ?? true;
+  static void setCloudSync(bool v) => _p.setBool('cloud_sync', v);
+  static bool get syncDirty => _p.getBool('sync_dirty') ?? false;
+  static void setSyncDirty(bool v) => _p.setBool('sync_dirty', v);
+
+  /// The website's version of the synced data this device last saw or sent (0 = never synced).
+  static int get syncRev => _p.getInt('sync_rev|$_accountKey') ?? 0;
+  static void setSyncRev(int v) => _p.setInt('sync_rev|$_accountKey', v);
+
+  /// What the account is called to the website: hashed there, never sent as it is.
+  static String get syncIdentity => _accountKey;
+
+  static List<String> _strings(dynamic v) => v is List ? [for (final e in v) if (e is String) e] : <String>[];
+
+  static String _rawKey(String raw) {
+    try {
+      final j = jsonDecode(raw);
+      return '${j['k']}|${j['id']}';
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  static bool get syncHasData =>
+      XKind.values.any((k) => (_p.getStringList(_pk('fav_${k.name}')) ?? const <String>[]).isNotEmpty) ||
+      (_p.getStringList('hidden_items|$_accountKey') ?? const <String>[]).isNotEmpty;
+
+  /// Everything that is synced, as it is stored.
+  static Map<String, dynamic> syncSnapshot() => {
+        for (final k in XKind.values) 'fav_${k.name}': _p.getStringList(_pk('fav_${k.name}')) ?? const <String>[],
+        'hidden': _p.getStringList('hidden_items|$_accountKey') ?? const <String>[],
+      };
+
+  /// Puts the website's data on this device. [merge]: keep what only this device has (both sides
+  /// changed since they last met); otherwise the website's version replaces the local one.
+  static void syncApply(Map<String, dynamic> data, {required bool merge}) {
+    if (profileId != 'main') return;
+    List<String> join(List<String> remote, List<String> local) {
+      if (!merge) return remote;
+      final have = remote.map(_rawKey).toSet();
+      return [...remote, ...local.where((r) => !have.contains(_rawKey(r)))];
+    }
+
+    for (final k in XKind.values) {
+      final key = 'fav_${k.name}';
+      final local = _p.getStringList(key) ?? const <String>[];
+      _p.setStringList(key, join(_strings(data[key]), local));
+      _fav.remove(k);
+    }
+    final local = _p.getStringList('hidden_items|$_accountKey') ?? const <String>[];
+    _p.setStringList('hidden_items|$_accountKey', join(_strings(data['hidden']), local));
+    _hidItems = null;
   }
 
   // ---- recently watched ----
@@ -401,6 +546,14 @@ class Store {
   static bool get qualityGuard => _p.getBool('quality_guard') ?? true;
   static void setQualityGuard(bool v) => _p.setBool('quality_guard', v);
 
+  /// Settings › Live Player: Home turns the playing video into a small window (Picture-in-Picture).
+  static bool get autoPip => _p.getBool('auto_pip') ?? true;
+  static void setAutoPip(bool v) => _p.setBool('auto_pip', v);
+
+  /// The first-time hints of the player were shown (once per app install).
+  static bool get hintsSeen => _p.getBool('hints_seen') ?? false;
+  static void setHintsSeen(bool v) => _p.setBool('hints_seen', v);
+
   /// Streams whose sound ExoPlayer cannot decode on this device: they play on MPV.
   static List<String> get exoNoSound => _p.getStringList('exo_no_sound') ?? const [];
   static void removeExoNoSound(String key) {
@@ -535,7 +688,9 @@ class Store {
 
   /// May this item be listed? Not in a hidden category, and not in a locked one while locked.
   static bool allowed(XItem item) =>
-      !isHidden(item.kind, item.categoryId) && (parentalUnlocked || !isLocked(item.kind, item.categoryId));
+      !isHidden(item.kind, item.categoryId) &&
+      (parentalUnlocked || !isLocked(item.kind, item.categoryId)) &&
+      !isItemHidden(item);
 
   /// Streaming service boxes on the home screen (Settings › Streaming Boxes), off until switched on.
   static bool streamingOn(String id) => _p.getBool('stream_box_$id') ?? false;

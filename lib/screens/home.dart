@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
 
 import '../backend.dart';
+import '../sync.dart';
 import '../config.dart';
 import '../continue_watching.dart';
 import '../downloads.dart';
@@ -84,6 +85,8 @@ class _HomeScreenState extends State<HomeScreen> {
     log('screen=home profile=${Store.profileId} kids=${Store.kidsMode}');
     // TV Guide reminders play from the playlist that is open.
     if (!widget.demo) Reminders.api = widget.api;
+    // Favourites follow the customer to their other devices.
+    if (!widget.demo) CloudSync.start();
     ContinueWatching.changes.addListener(_onBackendChange);
     // Every list downloads once in the background, out of the player's way.
     ListPrefetch.start(widget.api);

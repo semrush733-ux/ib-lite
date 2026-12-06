@@ -459,6 +459,10 @@ class Backend {
     return _decode(r);
   }
 
+  /// Calls of other parts of the app that talk to the website (cloud sync).
+  static Future<dynamic> liteGet(String path) => _get(path);
+  static Future<dynamic> litePost(String path, Map<String, dynamic> body) => _post(path, body);
+
   static Future<void> _storeStatus(dynamic d) async {
     if (d is! Map) return;
     final before = '$licStatus/$licType/$licDaysLeft';

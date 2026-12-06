@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
 import '../backend.dart' show Backend;
+import '../cast.dart';
+import '../pip.dart';
 import '../config.dart';
 import '../continue_watching.dart';
 import '../engine.dart';
@@ -28,6 +30,7 @@ import '../widgets.dart';
 import '../xtream.dart';
 import '../warmup.dart';
 import '../window_mode.dart';
+import 'cast_dialog.dart';
 import 'guide.dart';
 
 /// One thing the player can show. [urls] are tried in order (live channels
@@ -175,6 +178,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   bool _dead = false;
   bool _suspended = false;
   bool _childOpen = false; // a catch-up recording plays on its own screen above this one
+  bool _hints = false; // the first-time tips are on screen
+  Timer? _hintTimer;
+  bool _pip = false; // the screen is a small Picture-in-Picture window
+  bool _pipOk = false; // this device offers Picture-in-Picture
   bool _accepting = false; // false while switching streams: late events of the old one are ignored
   bool _ready = false;
   bool _playedThisUrl = false;
@@ -250,6 +257,19 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _resetEngine();
     WidgetsBinding.instance.addObserver(this);
     _keepScreenOn(true);
+    Pip.active.addListener(_pipChanged);
+    Pip.supported().then((ok) {
+      if (!mounted) return;
+      _pipOk = ok;
+      if (ok) Pip.arm(Store.autoPip);
+      setState(() {});
+    });
+    // First time in the player: three short tips, once.
+    if (!Store.hintsSeen) {
+      _hintTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted && _ready && !_dead && !_pip) setState(() => _hints = true);
+      });
+    }
     // Windows: a video covers the whole screen, also when the viewer chose a window (F11).
     unawaited(WindowMode.playerOpened());
     _watchdog = Timer.periodic(const Duration(seconds: 2), (_) => _checkHealth());
@@ -428,6 +448,9 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     }
     log('player closed');
     LastStream.closed();
+    _hintTimer?.cancel();
+    Pip.active.removeListener(_pipChanged);
+    Pip.arm(false);
     _keepScreenOn(false);
     unawaited(WindowMode.playerClosed());
     if (_fpsApplied > 0) {
@@ -464,6 +487,51 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     } catch (_) {}
   }
 
+  void _dismissHints() {
+    _hintTimer?.cancel();
+    Store.setHintsSeen(true);
+    if (mounted && _hints) setState(() => _hints = false);
+  }
+
+  void _pipChanged() {
+    if (!mounted) return;
+    setState(() {
+      _pip = Pip.active.value;
+      if (_pip) _overlay = false;
+    });
+  }
+
+  Future<void> _enterPip() async {
+    if (!await Pip.enter()) {
+      _toast(t('Picture-in-Picture is not available on this device.'));
+    }
+  }
+
+  /// Cast to TV: the TV opens the stream itself, so this player lets go of it first (an account
+  /// usually allows one connection) and closes once the TV has taken it.
+  Future<void> _cast() async {
+    final urls = _entry.urls;
+    if (urls.isEmpty || kIsWeb) return;
+    var released = false;
+    _childOpen = true;
+    final ok = await castToTv(context, title: _entry.title, url: urls.first, beforeSend: () async {
+      released = true;
+      _accepting = false;
+      _generation++;
+      _retryTimer?.cancel();
+      _saveResume();
+      await _closePlayer();
+    });
+    _childOpen = false;
+    if (!mounted) return;
+    if (ok) {
+      _close();
+    } else if (released) {
+      _fails = 0;
+      _open(startAt: widget.live ? null : _lastPosition);
+    }
+  }
+
   Future<void> _keepScreenOn(bool on) async {
     try {
       await _device.invokeMethod<void>('keepScreenOn', on);
@@ -475,6 +543,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_childOpen) return;
+    // Picture-in-Picture: the video goes on in the small window, the stream stays open.
+    if (Pip.active.value) return;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       if (_suspended) return;
       _suspended = true;
@@ -1406,6 +1476,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     ));
     _childOpen = false;
     if (!mounted) return;
+    if (_pipOk) Pip.arm(Store.autoPip);
     _keepScreenOn(true);
     _suspended = false;
     _fails = 0;
@@ -1842,6 +1913,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   }
 
   void _tap() {
+    if (_hints) {
+      _dismissHints();
+      return;
+    }
     if (_dead) {
       _retryNow();
     } else {
@@ -1871,6 +1946,12 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     final k = event.logicalKey;
     final down = event is KeyDownEvent;
     final up = event is KeyUpEvent;
+
+    // The first-time tips: any key puts them away.
+    if (_hints) {
+      if (down) _dismissHints();
+      return KeyEventResult.handled;
+    }
 
     // Keys that mean the same wherever the focus is.
     if (!up) {
@@ -2068,6 +2149,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        if (_hints) {
+          _dismissHints();
+          return;
+        }
         if (_onControls) {
           _hideOverlay();
         } else {
@@ -2123,13 +2208,14 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
                   ),
                 if (_dead) Center(child: _DeadMessage(text: _status ?? '', detail: _lastError)),
                 IgnorePointer(
-                  ignoring: !_overlay,
+                  ignoring: !_overlay || _pip,
                   child: AnimatedOpacity(
-                    opacity: _overlay ? 1 : 0,
+                    opacity: _overlay && !_pip ? 1 : 0,
                     duration: const Duration(milliseconds: 160),
                     child: ExcludeFocus(excluding: !_overlay || _dead, child: _overlayLayer(shown)),
                   ),
                 ),
+                if (_hints) _HintsCard(live: widget.live, onClose: _dismissHints),
               ],
             ),
           ),
@@ -2193,6 +2279,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       _button(Icons.closed_caption_rounded, t('Subtitles'), _openOptions),
       _button(Icons.aspect_ratio_rounded, 'Picture: ${_fitNames[_fit]}', _cycleFit),
       _button(Icons.high_quality_rounded, t('Quality'), _openQuality),
+      if (_pipOk) _button(Icons.picture_in_picture_alt_rounded, t('Picture in Picture'), _enterPip),
+      if (Cast.available && _entry.urls.isNotEmpty) _button(Icons.cast_rounded, t('Cast to TV'), _cast),
       if (!widget.live) _button(Icons.speed_rounded, 'Speed ${_speed}x', _openOptions),
       if (widget.live && item != null)
         _button(favourite ? Icons.star_rounded : Icons.star_border_rounded,
@@ -2691,6 +2779,69 @@ class _DeadMessage extends StatelessWidget {
                 textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7384))),
           ],
         ],
+      ),
+    );
+  }
+}
+
+
+/// The first time the player is used: a few lines on how to use it (shown once).
+class _HintsCard extends StatelessWidget {
+  const _HintsCard({required this.live, required this.onClose});
+  final bool live;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final remote = InputMode.remote;
+    final lines = <(IconData, String)>[
+      if (remote) (Icons.radio_button_checked_rounded, t('OK: show the buttons'))
+      else (Icons.touch_app_rounded, t('Tap the screen: show the buttons')),
+      if (live && remote) (Icons.swap_vert_rounded, t('Up / Down: change channel')),
+      if (live && remote) (Icons.swap_horiz_rounded, t('Left: channel list     Right: audio and subtitles')),
+      if (!live && remote) (Icons.swap_horiz_rounded, t('Left / Right: jump back / forward')),
+      (Icons.closed_caption_rounded, remote
+          ? t('Menu key or the subtitles button: audio language and subtitles')
+          : t('Subtitles button: audio language and subtitles')),
+      if (live && remote) (Icons.star_rounded, t('Hold OK: add the channel to Favourites')),
+    ];
+    return Positioned.fill(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onClose,
+        child: Container(
+          color: const Color(0xB3000000),
+          alignment: Alignment.center,
+          child: Container(
+            width: 560,
+            padding: const EdgeInsets.fromLTRB(28, 24, 28, 20),
+            decoration: BoxDecoration(
+              color: C.panel,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0x33FFFFFF)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t('Quick tips'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                for (final l in lines)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(children: [
+                      Icon(l.$1, color: C.accent, size: 22),
+                      const SizedBox(width: 14),
+                      Expanded(child: Text(l.$2, style: const TextStyle(fontSize: 16, height: 1.3))),
+                    ]),
+                  ),
+                const SizedBox(height: 14),
+                Text(remote ? t('Press any key to continue') : t('Tap to continue'),
+                    style: const TextStyle(fontSize: 13, color: C.dim)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
