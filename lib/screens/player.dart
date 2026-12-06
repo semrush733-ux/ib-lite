@@ -1159,6 +1159,28 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _open(startAt: widget.live ? null : _position);
   }
 
+  /// "No sound?": the picture plays but nothing is heard. The same video goes to the other player
+  /// (ExoPlayer <-> MPV) and the choice is remembered for this stream.
+  void _soundOtherWay() {
+    if (!ExoEngine.available) return;
+    final toMpv = _engineName == 'exo';
+    log('sound: trying ${toMpv ? 'mpv' : 'exo'} for this stream');
+    if (_streamKey.isNotEmpty) {
+      if (toMpv) {
+        Store.addExoNoSound(_streamKey);
+      } else {
+        Store.removeExoNoSound(_streamKey);
+      }
+    }
+    _engineName = toMpv ? 'mpv' : 'exo';
+    _engineSwitched = true;
+    _reuseNext = false;
+    if (mounted) setState(() => _status = 'Loading sound…');
+    _saveResume();
+    _fails = 0;
+    _open(startAt: widget.live ? null : _position);
+  }
+
   void _chooseFit(int fit) {
     _fit = fit;
     log('fit=${_fitNames[fit]}');
@@ -1187,6 +1209,15 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
             children: [
               const _PanelHeading('Audio'),
               if (_audioTracks.isEmpty) const _PanelNote('This stream has one audio track.'),
+              if (ExoEngine.available)
+                _PanelRow(
+                  label: t('No sound? Try another way'),
+                  selected: false,
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _soundOtherWay();
+                  },
+                ),
               for (var i = 0; i < _audioTracks.length; i++)
                 _PanelRow(
                   label: trackLabel(_audioTracks[i].language, _audioTracks[i].title, i + 1),
@@ -1201,6 +1232,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
                 autofocus: _audioTracks.isEmpty,
                 onTap: () => pick(() => _chooseSubtitle(null)),
               ),
+              if (_subtitleTracks.isEmpty) const _PanelNote('This stream has no subtitles.'),
               for (var i = 0; i < _subtitleTracks.length; i++)
                 _PanelRow(
                   label: trackLabel(_subtitleTracks[i].language, _subtitleTracks[i].title, i + 1),

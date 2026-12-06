@@ -388,6 +388,10 @@ class Store {
 
   /// Streams whose sound ExoPlayer cannot decode on this device: they play on MPV.
   static List<String> get exoNoSound => _p.getStringList('exo_no_sound') ?? const [];
+  static void removeExoNoSound(String key) {
+    _p.setStringList('exo_no_sound', [...exoNoSound.where((k) => k != key)]);
+  }
+
   static void addExoNoSound(String key) {
     final l = [...exoNoSound.where((k) => k != key), key];
     _p.setStringList('exo_no_sound', l.length > 400 ? l.sublist(l.length - 400) : l);
