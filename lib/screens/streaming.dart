@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../input_mode.dart';
 import '../store.dart';
+import '../stream_lang.dart';
 import '../streaming.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -30,10 +31,16 @@ class _StreamingScreenState extends State<StreamingScreen> {
   XKind _kind = XKind.vod;
   String _query = '';
 
+  // Languages: every title is tagged once after loading (see stream_lang.dart).
+  final Map<String, String?> _langOfKey = {};
+  final Map<XKind, List<MapEntry<String, int>>> _counts = {};
+  String _lang = '';
+
   @override
   void initState() {
     super.initState();
     log('screen=streaming ${widget.service.id}');
+    _lang = Store.streamLang(widget.service.id);
     _load();
   }
 
@@ -44,6 +51,7 @@ class _StreamingScreenState extends State<StreamingScreen> {
     });
     try {
       final found = await StreamingFinder.find(widget.api, widget.service);
+      await _tagLanguages(found);
       if (!mounted) return;
       setState(() {
         _found = found;
@@ -55,19 +63,60 @@ class _StreamingScreenState extends State<StreamingScreen> {
     }
   }
 
+  Future<void> _tagLanguages(StreamingFound found) async {
+    final names = <String, String>{};   // 'vod:12' -> the playlist category's name
+    for (final kind in const [XKind.vod, XKind.series]) {
+      try {
+        for (final c in await widget.api.categories(kind)) {
+          names['${kind.name}:${c.id}'] = c.name;
+        }
+      } catch (_) {}
+    }
+    _langOfKey.clear();
+    for (final it in [...found.movies, ...found.series]) {
+      _langOfKey['${it.kind.name}:${it.id}'] = languageOf(names['${it.kind.name}:${it.categoryId}'] ?? '', it.name);
+    }
+    for (final entry in {XKind.vod: found.movies, XKind.series: found.series}.entries) {
+      final m = <String, int>{};
+      for (final i in entry.value) {
+        final l = _langOf(i);
+        m[l] = (m[l] ?? 0) + 1;
+      }
+      final list = m.entries.where((e) => e.key != kOtherLang).toList()..sort((a, b) => b.value.compareTo(a.value));
+      if (list.length < 2) {
+        _counts[entry.key] = const [];   // one language only: nothing to separate
+      } else {
+        if ((m[kOtherLang] ?? 0) > 0) list.add(MapEntry(kOtherLang, m[kOtherLang]!));
+        _counts[entry.key] = list;
+      }
+    }
+    log('streaming ${widget.service.id} languages: ${_counts[XKind.vod]?.length ?? 0} in movies, ${_counts[XKind.series]?.length ?? 0} in series');
+  }
+
+  String _langOf(XItem i) => _langOfKey['${i.kind.name}:${i.id}'] ?? kOtherLang;
+
+  /// The chosen language, when this kind of title has it (else all).
+  String _activeLang(XKind kind) => (_counts[kind] ?? const []).any((e) => e.key == _lang) ? _lang : '';
+
+  void _setLang(String lang) {
+    setState(() => _lang = lang);
+    Store.setStreamLang(widget.service.id, lang);
+  }
+
   Future<void> _search() async {
     final q = await askSearch(context, _query);
     if (q == null || !mounted) return;   // cancelled: keep what was shown
     setState(() => _query = q);
   }
 
-  List<XItem> _filtered(List<XItem> all) {
+  List<XItem> _filtered(List<XItem> all, XKind kind) {
+    final lang = _activeLang(kind);
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return all;
-    final words = q.split(RegExp(r'\s+'));
+    if (lang.isEmpty && q.isEmpty) return all;
+    final words = q.isEmpty ? const <String>[] : q.split(RegExp(r'\s+'));
     return [
       for (final i in all)
-        if (words.every(i.name.toLowerCase().contains)) i
+        if ((lang.isEmpty || _langOf(i) == lang) && words.every(i.name.toLowerCase().contains)) i
     ];
   }
 
@@ -112,19 +161,59 @@ class _StreamingScreenState extends State<StreamingScreen> {
                   ),
                   const SizedBox(width: 20),
                   if (found != null) ...[
-                    _tab(t('Movies'), _filtered(found.movies).length, XKind.vod),
+                    _tab(t('Movies'), _filtered(found.movies, XKind.vod).length, XKind.vod),
                     const SizedBox(width: 10),
-                    _tab(t('Series'), _filtered(found.series).length, XKind.series),
+                    _tab(t('Series'), _filtered(found.series, XKind.series).length, XKind.series),
                     const Spacer(),
                     _searchButton(),
                   ],
                 ],
               ),
               if (_query.trim().isNotEmpty) _searchBar(),
+              if (found != null) _langRow(_kind),
               const SizedBox(height: 14),
               Expanded(child: _body()),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// "All  English  Hindi  Urdu ...": the languages found among this box's titles.
+  Widget _langRow(XKind kind) {
+    final counts = _counts[kind] ?? const <MapEntry<String, int>>[];
+    if (counts.isEmpty) return const SizedBox.shrink();
+    final active = _activeLang(kind);
+    Widget chip(String label, String value, int n) {
+      final on = active == value;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: TvFocus(
+          selected: on,
+          radius: 18,
+          color: C.panel,
+          onTap: () => _setLang(value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            child: Text('$label  ($n)',
+                style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? C.text : C.dim)),
+          ),
+        ),
+      );
+    }
+
+    final total = kind == XKind.vod ? _found?.movies.length ?? 0 : _found?.series.length ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: SizedBox(
+        height: 36,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            chip(t('All'), '', total),
+            for (final e in counts) chip(e.key == kOtherLang ? t('Other') : e.key, e.key, e.value),
+          ],
         ),
       ),
     );
@@ -205,7 +294,7 @@ class _StreamingScreenState extends State<StreamingScreen> {
       );
     }
     final all = _kind == XKind.vod ? found.movies : found.series;
-    final items = _filtered(all);
+    final items = _filtered(all, _kind);
     if (items.isEmpty && all.isNotEmpty) {
       return Center(child: Text('Nothing found for "${_query.trim()}".', style: const TextStyle(color: C.dim, fontSize: 15)));
     }

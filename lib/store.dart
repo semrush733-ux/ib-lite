@@ -541,6 +541,10 @@ class Store {
   static bool streamingOn(String id) => _p.getBool('stream_box_$id') ?? false;
   static void setStreamingOn(String id, bool on) => _p.setBool('stream_box_$id', on);
 
+  /// The language chosen inside a streaming box ('' = all languages).
+  static String streamLang(String id) => _p.getString('stream_lang_$id') ?? '';
+  static void setStreamLang(String id, String lang) => _p.setString('stream_lang_$id', lang);
+
   /// The customer's own order of categories (hold OK on a category and move it).
   static List<String> categoryOrder(XKind kind) => _p.getStringList('cat_order|${kind.name}|$_accountKey') ?? const <String>[];
   static void setCategoryOrder(XKind kind, List<String> ids) => _p.setStringList('cat_order|${kind.name}|$_accountKey', ids);
