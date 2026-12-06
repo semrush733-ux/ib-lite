@@ -1,0 +1,15 @@
+total 58318
+drwxr-xr-x 1 runneradmin 197121        0 Dec  6 19:30 .
+drwxr-xr-x 1 runneradmin 197121        0 Dec  6 19:24 ..
+-rwxr-xr-x 1 runneradmin 197121 26553794 Dec  6 19:30 IBOLitePlayer-Setup.exe
+-rw-r--r-- 1 runneradmin 197121 33095313 Dec  6 19:30 IBOLitePlayer-Windows.zip
+-rw-r--r-- 1 runneradmin 197121     2124 Dec  6 19:30 NOTES.md
+drwxr-xr-x 1 runneradmin 197121        0 Dec  6 19:26 app
+-rw-r--r-- 1 runneradmin 197121    29617 Dec  6 19:26 app_icon.ico
+-rw-r--r-- 1 runneradmin 197121       16 Dec  6 19:23 brand_sig.txt
+-rw-r--r-- 1 runneradmin 197121     1286 Dec  6 19:26 build.log
+drwxr-xr-x 1 runneradmin 197121        0 Dec  6 19:30 logs
+drwxr-xr-x 1 runneradmin 197121        0 Dec  6 19:30 portable
+drwxr-xr-x 1 runneradmin 197121        0 Dec  6 19:30 smoke-win
+drwxr-xr-x 1 runneradmin 197121        0 Dec  6 19:27 test-app
+-rw-r--r-- 1 runneradmin 197121      173 Dec  6 19:30 windows-update.json
