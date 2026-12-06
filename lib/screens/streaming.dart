@@ -9,6 +9,7 @@ import '../streaming.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import '../xtream.dart';
+import 'browse.dart' show askSearch;
 import 'movie.dart';
 import 'series.dart';
 
@@ -27,6 +28,7 @@ class _StreamingScreenState extends State<StreamingScreen> {
   StreamingFound? _found;
   String? _error;
   XKind _kind = XKind.vod;
+  String _query = '';
 
   @override
   void initState() {
@@ -51,6 +53,22 @@ class _StreamingScreenState extends State<StreamingScreen> {
       if (!mounted) return;
       setState(() => _error = friendlyError(e));
     }
+  }
+
+  Future<void> _search() async {
+    final q = await askSearch(context, _query);
+    if (q == null || !mounted) return;   // cancelled: keep what was shown
+    setState(() => _query = q);
+  }
+
+  List<XItem> _filtered(List<XItem> all) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return all;
+    final words = q.split(RegExp(r'\s+'));
+    return [
+      for (final i in all)
+        if (words.every(i.name.toLowerCase().contains)) i
+    ];
   }
 
   Future<void> _open(XItem item) async {
@@ -94,18 +112,60 @@ class _StreamingScreenState extends State<StreamingScreen> {
                   ),
                   const SizedBox(width: 20),
                   if (found != null) ...[
-                    _tab(t('Movies'), found.movies.length, XKind.vod),
+                    _tab(t('Movies'), _filtered(found.movies).length, XKind.vod),
                     const SizedBox(width: 10),
-                    _tab(t('Series'), found.series.length, XKind.series),
+                    _tab(t('Series'), _filtered(found.series).length, XKind.series),
+                    const Spacer(),
+                    _searchButton(),
                   ],
                 ],
               ),
+              if (_query.trim().isNotEmpty) _searchBar(),
               const SizedBox(height: 14),
               Expanded(child: _body()),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _searchButton() {
+    return TvFocus(
+      radius: 22,
+      color: C.panel,
+      onTap: _search,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: const Icon(Icons.search_rounded, color: C.accent, size: 22),
+      ),
+    );
+  }
+
+  /// Shown while a search is on: what was searched, and a way back to the whole list.
+  Widget _searchBar() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(children: [
+        Flexible(
+          child: Text('${t('Search')}: ${_query.trim()}',
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.dim, fontSize: 14)),
+        ),
+        const SizedBox(width: 12),
+        TvFocus(
+          radius: 18,
+          color: C.panel,
+          onTap: () => setState(() => _query = ''),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.close_rounded, size: 16, color: C.text),
+              SizedBox(width: 4),
+              Text('Clear', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -144,7 +204,11 @@ class _StreamingScreenState extends State<StreamingScreen> {
         ),
       );
     }
-    final items = _kind == XKind.vod ? found.movies : found.series;
+    final all = _kind == XKind.vod ? found.movies : found.series;
+    final items = _filtered(all);
+    if (items.isEmpty && all.isNotEmpty) {
+      return Center(child: Text('Nothing found for "${_query.trim()}".', style: const TextStyle(color: C.dim, fontSize: 15)));
+    }
     if (items.isEmpty) {
       final what = _kind == XKind.vod ? 'movies' : 'series';
       return Center(
@@ -164,7 +228,7 @@ class _StreamingScreenState extends State<StreamingScreen> {
       final columns = math.max(2, (box.maxWidth / 140).floor());
       final extent = ((box.maxWidth - (columns - 1) * 10) / columns) * 1.48;
       return GridView.builder(
-        key: ValueKey(_kind),
+        key: ValueKey('${_kind.name}|$_query'),
         padding: const EdgeInsets.fromLTRB(2, 2, 2, 24),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,

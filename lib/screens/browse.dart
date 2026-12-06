@@ -1592,6 +1592,8 @@ class _PosterTile extends StatelessWidget {
   }
 }
 
+Future<String?> askSearch(BuildContext context, String initial) => _askSearch(context, initial);
+
 Future<String?> _askSearch(BuildContext context, String initial) {
   final controller = TextEditingController(text: initial);
   return showDialog<String>(
