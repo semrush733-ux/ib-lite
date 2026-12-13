@@ -313,12 +313,14 @@ class Store {
 
   static bool get syncHasData =>
       XKind.values.any((k) => (_p.getStringList(_pk('fav_${k.name}')) ?? const <String>[]).isNotEmpty) ||
-      (_p.getStringList('hidden_items|$_accountKey') ?? const <String>[]).isNotEmpty;
+      (_p.getStringList('hidden_items|$_accountKey') ?? const <String>[]).isNotEmpty ||
+      _loadResume().isNotEmpty;
 
   /// Everything that is synced, as it is stored.
   static Map<String, dynamic> syncSnapshot() => {
         for (final k in XKind.values) 'fav_${k.name}': _p.getStringList(_pk('fav_${k.name}')) ?? const <String>[],
         'hidden': _p.getStringList('hidden_items|$_accountKey') ?? const <String>[],
+        'resume': Map<String, int>.of(_loadResume()),
       };
 
   /// Puts the website's data on this device. [merge]: keep what only this device has (both sides
@@ -340,6 +342,31 @@ class Store {
     final local = _p.getStringList('hidden_items|$_accountKey') ?? const <String>[];
     _p.setStringList('hidden_items|$_accountKey', join(_strings(data['hidden']), local));
     _hidItems = null;
+    // Where each film or episode was left: the website's spots, plus (when joining) the ones only
+    // this device has. A spot both sides have keeps the one that is further on.
+    final remoteResume = <String, int>{};
+    final rr = data['resume'];
+    if (rr is Map) {
+      rr.forEach((k, v) {
+        if (v is num && v > 0) remoteResume[k.toString()] = v.toInt();
+      });
+    }
+    if (data.containsKey('resume')) {
+      final mine = _loadResume();
+      final joined = <String, int>{...remoteResume};
+      if (merge) {
+        mine.forEach((k, v) {
+          final r = joined[k];
+          if (r == null || v > r) joined[k] = v;
+        });
+      }
+      while (joined.length > 300) {
+        joined.remove(joined.keys.first);
+      }
+      _p.setString(_pk('resume'), jsonEncode(joined));
+      _resume = null;
+      _resumeSent.clear();
+    }
   }
 
   // ---- recently watched ----
@@ -428,8 +455,20 @@ class Store {
 
   static int resume(String key) => _loadResume()[key] ?? 0;
 
+  /// Small one-value notes (for example the day a reminder was last shown).
+  static String flag(String key) => _p.getString('flag|$key') ?? '';
+  static void setFlag(String key, String value) => _p.setString('flag|$key', value);
+
+  static final Map<String, int> _resumeSent = {};
+
   static void setResume(String key, int seconds) {
     final map = _loadResume();
+    // Cloud sync: tell the other devices when the spot moved by half a minute or was cleared.
+    final moved = seconds == 0 ? map.containsKey(key) : (seconds - (_resumeSent[key] ?? map[key] ?? 0)).abs() >= 30;
+    if (moved) {
+      _resumeSent[key] = seconds;
+      _syncChanged();
+    }
     map.remove(key);
     if (seconds > 0) {
       map[key] = seconds; // newest last

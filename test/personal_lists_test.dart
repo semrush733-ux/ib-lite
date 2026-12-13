@@ -116,5 +116,28 @@ void main() {
       expect(favIds(), ['2', '1']);
       expect(Store.isItemHidden(ch('3')), true);
     });
+
+    test('where a film was left follows the account, the further spot wins when joining', () {
+      Store.setResume('movie:1', 600);
+      Store.setResume('movie:2', 90);
+      expect(Store.syncDirty, true);
+      expect(Store.syncSnapshot()['resume'], {'movie:1': 600, 'movie:2': 90});
+      Store.syncApply({'resume': {'movie:1': 1200, 'movie:3': 45}}, merge: true);
+      expect(Store.resume('movie:1'), 1200);
+      expect(Store.resume('movie:2'), 90);
+      expect(Store.resume('movie:3'), 45);
+      Store.syncApply({'resume': {'movie:3': 50}}, merge: false);
+      expect(Store.resume('movie:1'), 0);
+      expect(Store.resume('movie:3'), 50);
+    });
+
+    test('a small step in a film does not trigger a send, a clear does', () {
+      Store.setResume('movie:5', 300);
+      Store.setSyncDirty(false);
+      Store.setResume('movie:5', 310);
+      expect(Store.syncDirty, false);
+      Store.setResume('movie:5', 0);
+      expect(Store.syncDirty, true);
+    });
   });
 }

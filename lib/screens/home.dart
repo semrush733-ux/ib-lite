@@ -91,7 +91,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // Every list downloads once in the background, out of the player's way.
     ListPrefetch.start(widget.api);
     Backend.changes.addListener(_onBackendChange);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeNotice());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeNotice();
+      _expiryReminder();
+    });
     Backend.refreshSignal.addListener(_onRefreshSignal);
     if (_account == null) _refreshAccount();
     // A few seconds after start: pick up a new server / login set on the website.
@@ -189,6 +192,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   bool _noticeOpen = false;
+  bool _expiryOpen = false;
+
+  /// Once a day, when the playlist ends within a week (or has ended): a plain reminder with the
+  /// date. It names no shop or link: the customer renews with their provider as usual.
+  Future<void> _expiryReminder() async {
+    final a = _account;
+    final e = a?.expires;
+    if (a == null || e == null || _expiryOpen || !mounted || widget.demo || a.isTrial) return;
+    final now = DateTime.now();
+    final days = DateTime.utc(e.year, e.month, e.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+    if (days > 7) return;
+    final today = '${now.year}-${now.month}-${now.day}';
+    final mark = 'expiry_reminder|${Store.syncIdentity}';
+    if (Store.flag(mark) == today) return;
+    _expiryOpen = true;
+    Store.setFlag(mark, today);
+    final date = '${e.day.toString().padLeft(2, '0')}-${e.month.toString().padLeft(2, '0')}-${e.year}';
+    final text = days < 0
+        ? 'Your playlist ended on $date. Please renew it with your provider to keep watching.'
+        : days == 0
+            ? 'Your playlist ends today ($date). Please renew it with your provider to avoid an interruption.'
+            : 'Your playlist ends in ${days == 1 ? '1 day' : '$days days'} ($date). Please renew it with your provider to avoid an interruption.';
+    log('expiry reminder days=$days');
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.panel,
+        icon: Icon(Icons.event_busy_rounded, color: days <= 1 ? C.danger : const Color(0xFFFFC94A), size: 34),
+        title: Text(days < 0 ? 'Playlist ended' : 'Playlist ending soon'),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Text(text, style: const TextStyle(height: 1.5)),
+        ),
+        actions: [TextButton(autofocus: true, onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))],
+      ),
+    );
+    _expiryOpen = false;
+  }
 
   /// A message set on the website (Cloud Notices): shown once on this device.
   Future<void> _maybeNotice() async {
@@ -235,6 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _account = account;
         _offline = false;
       });
+      _expiryReminder();
     } on XtreamAuthException catch (e) {
       // The demo's login does not work: nothing of the customer's is touched.
       if (widget.demo) {

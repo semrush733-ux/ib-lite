@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
 import '../backend.dart' show Backend;
+import '../buffer_check.dart';
 import '../cast.dart';
 import '../pip.dart';
 import '../config.dart';
@@ -1358,6 +1359,14 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
                 },
               ),
               const _PanelNote('Press it when there is no sound, the language is wrong or the picture keeps stopping.'),
+              _PanelRow(
+                label: t('Why is it buffering?'),
+                selected: false,
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  showBufferCheck(context, _entry.urls.isEmpty ? '' : _entry.urls[_urlIndex % _entry.urls.length]);
+                },
+              ),
               for (var i = 0; i < _audioTracks.length; i++)
                 _PanelRow(
                   label: trackLabel(_audioTracks[i].language, _audioTracks[i].title, i + 1),
