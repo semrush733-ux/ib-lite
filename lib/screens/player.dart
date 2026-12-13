@@ -238,6 +238,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   int _dropBase = -1;
   int _heavyTicks = 0;
   bool _sawFirstFrame = false;
+  bool _pictureActed = false;
   DateTime _readyAt = DateTime.now();
   String _streamKey = '';
   // Reconnects keep the last picture on screen (instead of black) until the stream is back;
@@ -580,6 +581,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _streamKey = raw;
     _cleanCounted = false;
     _sawFirstFrame = false;
+    _pictureActed = false;
     _dropBase = -1;
     _heavyTicks = 0;
 
@@ -931,9 +933,35 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   }
 
   /// Runs every two seconds: nothing on screen for too long means reconnect.
+  /// Sound plays but the screen stays black (a picture format this device's decoder cannot show):
+  /// after a few seconds the video moves to the other player by itself, once, and the device
+  /// remembers it for that stream. Audio-only streams (radio) have no video and are left alone.
+  void _watchPicture(DateTime now) {
+    final e = _engine;
+    if (e == null || _pictureActed || !_ready || _userPaused || _buffering || _scrubbing || _status != null) return;
+    if (!e.playing || now.difference(_readyAt) < const Duration(seconds: 7)) return;
+    final hasVideo = e.width > 0 || e.tracksNow.video.isNotEmpty;
+    if (!hasVideo) return;
+    if (e is ExoEngine) {
+      if (_sawFirstFrame || _engineSwitched) return;
+      _pictureActed = true;
+      log('sound plays but no picture on exo: moving the stream to mpv');
+      if (_streamKey.isNotEmpty) Store.addExoNoSound(_streamKey);
+      _engineSwitched = true;
+      _engineName = 'mpv';
+      setState(() => _status = 'Fixing the picture…');
+      _reopenHere();
+    } else if (e.width <= 0 && e.height <= 0) {
+      _pictureActed = true;
+      log('sound plays but no picture on mpv: trying the other player');
+      _switchEngine();
+    }
+  }
+
   void _checkHealth() {
     if (!_accepting || _suspended || _dead) return;
     final now = DateTime.now();
+    _watchPicture(now);
     if (!_ready) {
       final waited = now.difference(_openedAt);
       final errorAt = _errorAt;
