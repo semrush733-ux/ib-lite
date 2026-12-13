@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../backend.dart';
 import '../config.dart';
@@ -270,8 +271,60 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                       padding: const EdgeInsets.only(bottom: 10),
                                       child: _row(lists[i], i == 0),
                                     ),
+                                  if (!kPlay && Backend.configured && Backend.deviceId.isNotEmpty) _addCard(),
                                 ],
                               ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A QR code under the list: scan it with a phone to add another playlist to this device.
+  Widget _addCard() {
+    const qr = 120.0;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0x14FFFFFF),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0x22FFFFFF)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                child: QrImageView(
+                  data: Backend.uploadUrl,
+                  version: QrVersions.auto,
+                  size: qr,
+                  padding: EdgeInsets.zero,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 18),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Add a new playlist', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    const Text('Scan this code with your phone, then add your M3U link or Xtream login. It appears here by itself.',
+                        style: TextStyle(fontSize: 13, color: C.dim, height: 1.4)),
+                    const SizedBox(height: 8),
+                    Text('MAC ${Backend.deviceId}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+                  ],
+                ),
               ),
             ],
           ),
