@@ -148,7 +148,7 @@ class BNotice {
       title: (j['title'] ?? '').toString().trim(),
       message: message,
       buttonLabel: (j['button_label'] ?? '').toString().trim(),
-      buttonUrl: url.startsWith('http') ? url : '',
+      buttonUrl: (url.startsWith('https://') || url.startsWith('http://')) ? url : '',
     );
   }
 }

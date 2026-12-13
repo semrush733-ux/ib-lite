@@ -464,6 +464,7 @@ class _IntroPainter extends CustomPainter {
 
     _wordmark(canvas, size);
 
+    _footer(canvas, size);
     final out = _seg(t, 3.9, _introLength);
     if (out > 0) canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF05060D).withValues(alpha: out));
   }
@@ -580,6 +581,25 @@ class _IntroPainter extends CustomPainter {
             ]).createShader(g));
       _star(canvas, Offset(edge, y0 + fs * 0.55), 8, math.sin(wp * math.pi));
     }
+  }
+
+  /// A hairline progress bar and a quiet credit line, like a product from an established company.
+  void _footer(Canvas canvas, Size size) {
+    final a = _seg(t, 2.9, 3.4) * (1 - _seg(t, 3.9, 4.2));
+    if (a <= 0) return;
+    final y = size.height * 0.915, bw = math.min(size.width * 0.22, 220.0);
+    final x0 = size.width / 2 - bw / 2;
+    canvas.drawRect(Rect.fromLTWH(x0, y, bw, 1.5), Paint()..color = Colors.white.withValues(alpha: 0.10 * a));
+    canvas.drawRect(Rect.fromLTWH(x0, y, bw * _inOutSine(_seg(t, 2.9, 3.9)), 1.5), Paint()..color = _red.withValues(alpha: 0.9 * a));
+    final fs = size.height * 0.022;
+    final tp = TextPainter(
+      text: TextSpan(
+        text: 'BWP EXPERTS LIMITED',
+        style: TextStyle(fontSize: fs, letterSpacing: fs * 0.3, color: Colors.white.withValues(alpha: 0.38 * a)),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(size.width / 2 - tp.width / 2, y + 16));
   }
 
   @override
