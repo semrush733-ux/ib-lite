@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Opaque brand colour: no grey launcher box behind the symbol (adaptive icons use the picture in mipmap). -->
-    <color name="ic_launcher_background">#140A0D</color>
+    <color name="ic_launcher_background">#05060D</color>
     <!-- Start screen background stays the app's dark colour. -->
-    <color name="splash_background">#140A0D</color>
+    <color name="splash_background">#05060D</color>
 </resources>
