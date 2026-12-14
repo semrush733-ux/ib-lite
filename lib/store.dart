@@ -547,7 +547,7 @@ class Store {
   /// "mpv". The app's own controls are the same on both.
   static String get engine {
     final v = _p.getString('player_engine2') ?? '';
-    if (v == 'exo' || v == 'mpv') return v;
+    if (v == 'exo' || v == 'mpv' || v == 'vlc') return v;
     return 'exo';
   }
   static void setEngine(String engine) => _p.setString('player_engine2', engine);
@@ -630,7 +630,7 @@ class Store {
   /// Player for Live TV, chosen separately from the one for films and series ([engine]).
   static String get liveEngine {
     final v = _p.getString('live_engine') ?? '';
-    if (v == 'exo' || v == 'mpv') return v;
+    if (v == 'exo' || v == 'mpv' || v == 'vlc') return v;
     return 'exo';
   }
   static void setLiveEngine(String engine) => _p.setString('live_engine', engine);
