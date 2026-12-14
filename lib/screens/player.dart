@@ -1433,7 +1433,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
                 autofocus: _audioTracks.isEmpty,
                 onTap: () => pick(() => _chooseSubtitle(null)),
               ),
-              if (_subtitleTracks.isEmpty) const _PanelNote('This stream has no subtitles.'),
+              if (_subtitleTracks.isEmpty)
+                const _PanelNote('This stream has no subtitles. They come with the film or channel itself: most films and series have them, many live channels do not. Try another version of the title, or another channel.'),
               for (var i = 0; i < _subtitleTracks.length; i++)
                 _PanelRow(
                   label: trackLabel(_subtitleTracks[i].language, _subtitleTracks[i].title, i + 1),
