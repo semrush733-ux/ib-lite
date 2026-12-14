@@ -627,6 +627,33 @@ class Store {
     _p.setStringList('vlc_streams', l.length > 300 ? l.sublist(l.length - 300) : l);
   }
 
+  /// Crash guard for VLC: set while a VLC player is open, cleared when it closes cleanly or the app
+  /// goes to the background. If it is still set when the app starts, VLC closed the app: it is
+  /// switched off on this device and the players go back to ExoPlayer.
+  static bool get vlcGuard => _p.getBool('vlc_guard') ?? false;
+  static Future<void> setVlcGuard(bool on) async {
+    try {
+      await _p.setBool('vlc_guard', on);
+    } catch (_) {}
+  }
+
+  static bool get vlcBlocked => _p.getBool('vlc_blocked') ?? false;
+  static void setVlcBlocked(bool on) => _p.setBool('vlc_blocked', on);
+
+  /// True once, at the start after VLC closed the app (the home screen tells the viewer).
+  static bool vlcCrashNotice = false;
+
+  /// Called at start-up: VLC left its guard on, so it crashed the app last time.
+  static void checkVlcCrash() {
+    if (!vlcGuard) return;
+    _p.setBool('vlc_guard', false);
+    _p.setBool('vlc_blocked', true);
+    vlcCrashNotice = true;
+    if (engine == 'vlc') setEngine('exo');
+    if (liveEngine == 'vlc') setLiveEngine('exo');
+    _p.remove('vlc_streams');
+  }
+
   /// Player for Live TV, chosen separately from the one for films and series ([engine]).
   static String get liveEngine {
     final v = _p.getString('live_engine') ?? '';

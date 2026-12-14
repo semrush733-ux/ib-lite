@@ -507,7 +507,7 @@ class ExoEngine extends PlaybackEngine {
   static bool _hooked = false;
 
   /// Only the Android app has it (not the web or the Samsung / LG versions).
-  static bool get available => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get available => !kIsWeb && defaultTargetPlatform == TargetPlatform.android && !Store.vlcBlocked;
 
   final bool live;
   int _id = 0;
@@ -539,6 +539,7 @@ class ExoEngine extends PlaybackEngine {
   static Future<ExoEngine> create({required bool live, int startMs = 1500, int rebufMs = 3000}) async {
     if (!_hooked) {
       _hooked = true;
+      WidgetsBinding.instance.addObserver(_VlcGuard());
       _channel.setMethodCallHandler((call) async {
         if (call.method != 'event') return null;
         final m = call.arguments;
@@ -781,6 +782,7 @@ class ExoEngine extends PlaybackEngine {
     await _call('dispose');
     _disposed = true;
     _live.remove(_id);
+    if (_live.isEmpty) unawaited(Store.setVlcGuard(false));
     for (final c in [_position, _duration, _buffering, _completed, _tracks, _messages, _noSound, _enhanceFailed, _firstFrame]) {
       await c.close();
     }
@@ -840,6 +842,18 @@ class ExoEngine extends PlaybackEngine {
 /// VLC (libVLC) as the last player to try: it only runs when ExoPlayer and MPV both failed on a
 /// channel, so streams that are broken in unusual ways still play. The same shape as [ExoEngine]:
 /// the picture goes into a Flutter texture and the app's own controls stay on top.
+/// VLC's crash guard is only on while the app is in front: going to the background is not a crash.
+class _VlcGuard with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      unawaited(Store.setVlcGuard(false));
+    } else if (state == AppLifecycleState.resumed && VlcEngine._live.isNotEmpty) {
+      unawaited(Store.setVlcGuard(true));
+    }
+  }
+}
+
 class VlcEngine extends PlaybackEngine {
   VlcEngine._(this.live);
 
@@ -882,6 +896,7 @@ class VlcEngine extends PlaybackEngine {
       });
     }
     final e = VlcEngine._(live);
+    await Store.setVlcGuard(true);
     final r = await _channel.invokeMethod<Map<dynamic, dynamic>>(
         'create', {'live': live, 'ua': kUserAgent, 'cacheMs': cacheMs});
     e._id = (r?['id'] as num?)?.toInt() ?? 0;

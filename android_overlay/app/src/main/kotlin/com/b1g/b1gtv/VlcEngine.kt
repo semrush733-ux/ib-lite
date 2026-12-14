@@ -32,6 +32,7 @@ class VlcEngine(
     private val sessions = HashMap<Int, Session>()
     private var nextId = 1
     private val main = Handler(Looper.getMainLooper())
+    private val teardown = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     init {
         channel.setMethodCallHandler(this)
@@ -136,7 +137,7 @@ class VlcEngine(
                     if (pw > 0 && ph > 0 && (pw != width || ph != height)) {
                         width = pw
                         height = ph
-                        texture.setDefaultBufferSize(pw, ph)
+                        main.post { if (!released) try { texture.setDefaultBufferSize(pw, ph) } catch (_: Exception) {} }
                         send(id, "size", mapOf("w" to pw, "h" to ph))
                     }
                 }
@@ -207,7 +208,7 @@ class VlcEngine(
         }
 
         fun stop() {
-            Thread { try { player.stop() } catch (_: Exception) {} }.start()
+            teardown.execute { try { player.stop() } catch (_: Throwable) {} }
         }
 
         fun selectTrack(kind: String, track: String) {
@@ -227,17 +228,21 @@ class VlcEngine(
             released = true
             try {
                 player.setEventListener(null)
-                player.vlcVout.detachViews()
             } catch (_: Exception) {
             }
-            // Stopping and releasing the native player can block: not on the main thread.
-            Thread {
-                try { player.stop() } catch (_: Exception) {}
-                try { player.release() } catch (_: Exception) {}
-                try { libVlc.release() } catch (_: Exception) {}
-            }.start()
-            try { surface.release() } catch (_: Exception) {}
-            try { entry.release() } catch (_: Exception) {}
+            // The native teardown runs in order on one background thread (stop, detach, release);
+            // the surface and the Flutter texture are only given back after it, never while VLC
+            // can still draw into them. Teardowns of different sessions also never overlap.
+            teardown.execute {
+                try { player.stop() } catch (_: Throwable) {}
+                try { player.vlcVout.detachViews() } catch (_: Throwable) {}
+                try { player.release() } catch (_: Throwable) {}
+                try { libVlc.release() } catch (_: Throwable) {}
+                main.post {
+                    try { surface.release() } catch (_: Exception) {}
+                    try { entry.release() } catch (_: Exception) {}
+                }
+            }
         }
     }
 }

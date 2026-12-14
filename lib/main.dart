@@ -41,6 +41,7 @@ Future<void> _open() async {
       _basicsReady = true;
     }
     await Store.init();
+    Store.checkVlcCrash();
     AppThemes.index = Store.themeIndex;
     await RemoteBrand.init();
     await Backend.init();
