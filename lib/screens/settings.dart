@@ -26,7 +26,7 @@ import '../xtream.dart';
 import 'home.dart' show wallpaperAsset;
 import 'profiles.dart';
 
-enum _Section { network, vpn, vod, live, subtitles, parental, profiles, wallpaper, categories, streaming, cache, language, info }
+enum _Section { network, vpn, vod, live, subtitles, parental, profiles, wallpaper, theme, categories, streaming, cache, language, info }
 
 /// The Google Play build has no VPN section.
 // The Google Play build has no VPN and no streaming-service boxes (a player for the customer's
@@ -46,6 +46,7 @@ const _titles = {
   _Section.parental: 'Parental Control',
   _Section.profiles: 'Profiles',
   _Section.wallpaper: 'Main Wallpaper',
+  _Section.theme: 'Theme',
   _Section.categories: 'Manage Categories',
   _Section.streaming: 'Streaming Boxes',
   _Section.cache: 'Clear Cache',
@@ -62,6 +63,7 @@ const _icons = {
   _Section.parental: Icons.family_restroom_rounded,
   _Section.profiles: Icons.people_alt_rounded,
   _Section.wallpaper: Icons.photo_library_rounded,
+  _Section.theme: Icons.palette_rounded,
   _Section.language: Icons.translate_rounded,
   _Section.categories: Icons.dashboard_customize_rounded,
   _Section.streaming: Icons.subscriptions_rounded,
@@ -79,6 +81,7 @@ const _colors = {
   _Section.parental: Color(0xFF22C55E),
   _Section.profiles: Color(0xFF38BDF8),
   _Section.wallpaper: Color(0xFFD946EF),
+  _Section.theme: Color(0xFFF472B6),
   _Section.language: Color(0xFF06B6D4),
   _Section.categories: Color(0xFF6366F1),
   _Section.streaming: Color(0xFFEF4444),
@@ -314,6 +317,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return const SizedBox.shrink(); // opens its own screen
       case _Section.wallpaper:
         return _wallpapers();
+      case _Section.theme:
+        return _themes();
       case _Section.categories:
         return _categories();
       case _Section.streaming:
@@ -489,23 +494,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Text(
             'On by default. When a channel keeps stopping and the server lists a lighter version of it '
             '(for example HD instead of Full HD or 4K), the player offers to switch.',
-            style: TextStyle(fontSize: 13, color: C.dim, height: 1.45),
-          ),
-          const SizedBox(height: 24),
-          const Text('THEME',
-              style: TextStyle(fontSize: 13, color: C.dim, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (var i = 0; i < AppThemes.names.length; i++)
-                _chip(AppThemes.names[i], Store.themeIndex == i, () => setState(() => Store.setThemeIndex(i))),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Colours of the whole app. Close the app and open it again to see the new theme.',
             style: TextStyle(fontSize: 13, color: C.dim, height: 1.45),
           ),
           const SizedBox(height: 24),
@@ -1012,6 +1000,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // ---------------------------------------------------------------- language
+
+  Widget _themes() {
+    const swatch = [
+      [0xFF0E0A0B, 0xFFE3262F],
+      [0xFF080C14, 0xFF2F80ED],
+      [0xFF080F0B, 0xFF22A559],
+      [0xFF0D0912, 0xFF9B5DE5],
+      [0xFF100C07, 0xFFF08A24],
+      [0xFF000000, 0xFFE3262F],
+    ];
+    final chosen = Store.themeIndex;
+    return ListView(
+      children: [
+        const Text(
+          'Choose the colours of the whole app. Close the app and open it again to see the new theme.',
+          style: TextStyle(fontSize: 14, color: C.dim, height: 1.45),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (var i = 0; i < AppThemes.names.length; i++)
+              SizedBox(
+                width: 210,
+                child: TvFocus(
+                  autofocus: chosen == i,
+                  selected: chosen == i,
+                  radius: 14,
+                  color: C.panel,
+                  onTap: () => setState(() => Store.setThemeIndex(i)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Color(swatch[i][0]),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Color(swatch[i][1]), width: 6),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(AppThemes.names[i], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                        ),
+                        if (chosen == i) const Icon(Icons.check_circle_rounded, color: Color(0xFF22C55E), size: 22),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _languages() {
     final chosen = Store.uiLanguage;
