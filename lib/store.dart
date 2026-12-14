@@ -604,6 +604,21 @@ class Store {
     _p.setStringList('exo_no_sound', l.length > 400 ? l.sublist(l.length - 400) : l);
   }
 
+  /// The colour set chosen in Settings › Theme (see themes.dart).
+  static int get themeIndex => _p.getInt('theme_index') ?? 0;
+  static void setThemeIndex(int i) => _p.setInt('theme_index', i);
+
+  // ---- recent searches (the search box offers them) ----
+  static List<String> get recentSearches => _p.getStringList('recent_searches') ?? const [];
+  static void addRecentSearch(String q) {
+    final t = q.trim();
+    if (t.length < 2) return;
+    final l = [t, ...recentSearches.where((e) => e.toLowerCase() != t.toLowerCase())];
+    _p.setStringList('recent_searches', l.length > 8 ? l.sublist(0, 8) : l);
+  }
+
+  static void clearRecentSearches() => _p.remove('recent_searches');
+
   /// Streams that only VLC could play on this device (ExoPlayer and MPV both failed): they start on VLC.
   static List<String> get vlcStreams => _p.getStringList('vlc_streams') ?? const [];
   static void addVlcStream(String key) {

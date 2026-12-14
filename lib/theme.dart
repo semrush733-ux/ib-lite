@@ -4,12 +4,13 @@ import 'config.dart';
 import 'logbook.dart';
 import 'logfile.dart' if (dart.library.js_interop) 'logfile_web.dart';
 import 'remote_brand.dart';
+import 'themes.dart';
 
 class C {
-  static const bg = Color(0xFF0E0A0B);
-  static const panel = Color(0xFF181214);
-  static const card = Color(0xFF231A1C);
-  static const accent = Color(0xFFE3262F);
+  static const bg = ThemedColor(0);
+  static const panel = ThemedColor(1);
+  static const card = ThemedColor(2);
+  static const accent = ThemedColor(3);
   /// Text and icons drawn on the accent colour.
   static const onAccent = Colors.white;
   static const text = Color(0xFFF2F4F8);

@@ -18,6 +18,7 @@ import 'screens/start_problem.dart';
 import 'start.dart';
 import 'store.dart';
 import 'theme.dart';
+import 'themes.dart';
 import 'voice.dart';
 import 'window_mode.dart';
 
@@ -40,6 +41,7 @@ Future<void> _open() async {
       _basicsReady = true;
     }
     await Store.init();
+    AppThemes.index = Store.themeIndex;
     await RemoteBrand.init();
     await Backend.init();
   } catch (e, stack) {

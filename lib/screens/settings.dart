@@ -19,6 +19,7 @@ import '../streaming.dart';
 import '../sync.dart';
 import '../subtitle_style.dart';
 import '../theme.dart';
+import '../themes.dart';
 import '../voice.dart';
 import '../widgets.dart';
 import '../xtream.dart';
@@ -488,6 +489,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Text(
             'On by default. When a channel keeps stopping and the server lists a lighter version of it '
             '(for example HD instead of Full HD or 4K), the player offers to switch.',
+            style: TextStyle(fontSize: 13, color: C.dim, height: 1.45),
+          ),
+          const SizedBox(height: 24),
+          const Text('THEME',
+              style: TextStyle(fontSize: 13, color: C.dim, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (var i = 0; i < AppThemes.names.length; i++)
+                _chip(AppThemes.names[i], Store.themeIndex == i, () => setState(() => Store.setThemeIndex(i))),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Colours of the whole app. Close the app and open it again to see the new theme.',
             style: TextStyle(fontSize: 13, color: C.dim, height: 1.45),
           ),
           const SizedBox(height: 24),

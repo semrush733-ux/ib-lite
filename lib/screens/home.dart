@@ -20,6 +20,7 @@ import '../speedtest.dart';
 import '../store.dart';
 import '../streaming.dart';
 import '../theme.dart';
+import '../themes.dart';
 import '../voice.dart';
 import '../weather.dart';
 import '../widgets.dart';
@@ -764,17 +765,26 @@ class _HomeScreenState extends State<HomeScreen> {
             child: _HomeTile(
               autofocus: true,
               icon: Icons.live_tv_rounded,
+              tint: kids ? const Color(0xFFE5484D) : null,
               title: t('Live TV'),
               onTap: () => _open(XKind.live),
             ),
           ),
           SizedBox(width: gap),
           Expanded(
-            child: _HomeTile(icon: Icons.movie_creation_outlined, title: t('Movies'), onTap: () => _open(XKind.vod)),
+            child: _HomeTile(
+                icon: Icons.movie_creation_outlined,
+                tint: kids ? const Color(0xFF2F80ED) : null,
+                title: t('Movies'),
+                onTap: () => _open(XKind.vod)),
           ),
           SizedBox(width: gap),
           Expanded(
-            child: _HomeTile(icon: Icons.movie_filter_outlined, title: t('TV Series'), onTap: () => _open(XKind.series)),
+            child: _HomeTile(
+                icon: Icons.movie_filter_outlined,
+                tint: kids ? const Color(0xFF22A559) : null,
+                title: t('TV Series'),
+                onTap: () => _open(XKind.series)),
           ),
           // Catch Up lists every channel: not in a Kids profile.
           if (!kids) ...[
@@ -794,6 +804,15 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               children: [
                 const Logo(size: 30),
+                if (kids && !widget.demo) ...[
+                  const SizedBox(width: 18),
+                  Flexible(
+                    child: Text('Hi ${profile.name}!',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFFFFD166))),
+                  ),
+                ],
                 if (widget.demo) ...[
                   const SizedBox(width: 12),
                   Container(
@@ -1316,8 +1335,10 @@ class _IconSquare extends StatelessWidget {
 /// One of the four large home tiles: red at the top fading into grey glass, a large white
 /// icon and the title. The tile with focus grows a little, gets a white frame and a white bar.
 class _HomeTile extends StatelessWidget {
-  const _HomeTile({required this.icon, required this.title, required this.onTap, this.autofocus = false});
+  const _HomeTile({required this.icon, required this.title, required this.onTap, this.autofocus = false, this.tint});
 
+  /// A Kids profile gives every tile its own bright colour.
+  final Color? tint;
   final IconData icon;
   final String title;
   final VoidCallback onTap;
@@ -1341,14 +1362,12 @@ class _HomeTile extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: f
-                  ? const [Color(0xFFEF3A42), Color(0xD9B5323A), Color(0xB3707078)]
-                  : const [Color(0xD9AE2A32), Color(0xB3782E34), Color(0x99505058)],
+              colors: AppThemes.tile(f, tint),
               stops: const [0, 0.45, 1],
             ),
             boxShadow: [
               BoxShadow(
-                color: f ? const Color(0x99E3262F) : const Color(0x55000000),
+                color: f ? (tint ?? C.accent).withValues(alpha: 0.6) : const Color(0x55000000),
                 blurRadius: f ? 34 : 18,
                 offset: const Offset(0, 10),
               ),
@@ -1379,7 +1398,7 @@ class _HomeTile extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(icon, size: s * 0.26, color: Colors.white),
+                      Icon(icon, size: s * (tint != null ? 0.32 : 0.26), color: Colors.white),
                       SizedBox(height: s * 0.04),
                       FittedBox(
                         fit: BoxFit.scaleDown,
@@ -1388,7 +1407,7 @@ class _HomeTile extends StatelessWidget {
                           child: Text(
                             title,
                             style: TextStyle(
-                              fontSize: (s * 0.085).clamp(18, 40).toDouble(),
+                              fontSize: (s * (tint != null ? 0.1 : 0.085)).clamp(18, 44).toDouble(),
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
                               shadows: const [Shadow(color: Color(0x66000000), blurRadius: 8)],

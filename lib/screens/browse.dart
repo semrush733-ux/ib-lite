@@ -635,6 +635,7 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
   }
 
   Future<void> _runSearch(String q) async {
+    Store.addRecentSearch(q);
     if (!mounted) return;
     final request = ++_request;
     setState(() {
@@ -1664,7 +1665,11 @@ Future<String?> _askSearch(BuildContext context, String initial) {
       title: const Text('Search'),
       content: SizedBox(
         width: Voice.canListen ? 440 : 380,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
           children: [
             Expanded(
               child: TvField(
@@ -1693,6 +1698,9 @@ Future<String?> _askSearch(BuildContext context, String initial) {
               ),
             ],
           ],
+            ),
+            _RecentSearches(controller: controller, onPick: (q) => Navigator.of(ctx).pop(q)),
+          ],
         ),
       ),
       actions: [
@@ -1701,4 +1709,94 @@ Future<String?> _askSearch(BuildContext context, String initial) {
       ],
     ),
   );
+}
+
+
+/// Under the search box: what was searched before. While typing, the list narrows to the ones that
+/// contain the typed letters; one press runs it.
+class _RecentSearches extends StatefulWidget {
+  const _RecentSearches({required this.controller, required this.onPick});
+  final TextEditingController controller;
+  final void Function(String) onPick;
+
+  @override
+  State<_RecentSearches> createState() => _RecentSearchesState();
+}
+
+class _RecentSearchesState extends State<_RecentSearches> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final typed = widget.controller.text.trim().toLowerCase();
+    final all = Store.recentSearches;
+    final shown = [for (final q in all) if (typed.isEmpty || (q.toLowerCase().contains(typed) && q.toLowerCase() != typed)) q];
+    if (shown.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(typed.isEmpty ? 'Recent searches' : 'Suggestions',
+                  style: const TextStyle(fontSize: 12.5, color: C.dim, fontWeight: FontWeight.w800)),
+              const Spacer(),
+              if (typed.isEmpty)
+                TvFocus(
+                  radius: 14,
+                  color: C.card,
+                  onTap: () {
+                    Store.clearRecentSearches();
+                    setState(() {});
+                  },
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Text('Clear', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final q in shown.take(6))
+                TvFocus(
+                  radius: 18,
+                  color: C.card,
+                  onTap: () => widget.onPick(q),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.history_rounded, size: 16, color: C.dim),
+                      const SizedBox(width: 6),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 220),
+                        child: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
+                      ),
+                    ]),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
