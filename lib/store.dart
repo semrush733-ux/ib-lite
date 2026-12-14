@@ -19,6 +19,10 @@ class Store {
     _resume = null;
     _cw = null;
     _kids = null;
+    // VLC was removed from the app: forget what it left behind.
+    for (final k in const ['vlc_streams', 'vlc_guard', 'vlc_blocked']) {
+      if (_p.containsKey(k)) _p.remove(k);
+    }
   }
 
   // ---- profiles ----
@@ -547,7 +551,7 @@ class Store {
   /// "mpv". The app's own controls are the same on both.
   static String get engine {
     final v = _p.getString('player_engine2') ?? '';
-    if (v == 'exo' || v == 'mpv' || v == 'vlc') return v;
+    if (v == 'exo' || v == 'mpv') return v;
     return 'exo';
   }
   static void setEngine(String engine) => _p.setString('player_engine2', engine);
@@ -619,45 +623,10 @@ class Store {
 
   static void clearRecentSearches() => _p.remove('recent_searches');
 
-  /// Streams that only VLC could play on this device (ExoPlayer and MPV both failed): they start on VLC.
-  static List<String> get vlcStreams => _p.getStringList('vlc_streams') ?? const [];
-  static void addVlcStream(String key) {
-    if (vlcStreams.contains(key)) return;
-    final l = [...vlcStreams, key];
-    _p.setStringList('vlc_streams', l.length > 300 ? l.sublist(l.length - 300) : l);
-  }
-
-  /// Crash guard for VLC: set while a VLC player is open, cleared when it closes cleanly or the app
-  /// goes to the background. If it is still set when the app starts, VLC closed the app: it is
-  /// switched off on this device and the players go back to ExoPlayer.
-  static bool get vlcGuard => _p.getBool('vlc_guard') ?? false;
-  static Future<void> setVlcGuard(bool on) async {
-    try {
-      await _p.setBool('vlc_guard', on);
-    } catch (_) {}
-  }
-
-  static bool get vlcBlocked => _p.getBool('vlc_blocked') ?? false;
-  static void setVlcBlocked(bool on) => _p.setBool('vlc_blocked', on);
-
-  /// True once, at the start after VLC closed the app (the home screen tells the viewer).
-  static bool vlcCrashNotice = false;
-
-  /// Called at start-up: VLC left its guard on, so it crashed the app last time.
-  static void checkVlcCrash() {
-    if (!vlcGuard) return;
-    _p.setBool('vlc_guard', false);
-    _p.setBool('vlc_blocked', true);
-    vlcCrashNotice = true;
-    if (engine == 'vlc') setEngine('exo');
-    if (liveEngine == 'vlc') setLiveEngine('exo');
-    _p.remove('vlc_streams');
-  }
-
   /// Player for Live TV, chosen separately from the one for films and series ([engine]).
   static String get liveEngine {
     final v = _p.getString('live_engine') ?? '';
-    if (v == 'exo' || v == 'mpv' || v == 'vlc') return v;
+    if (v == 'exo' || v == 'mpv') return v;
     return 'exo';
   }
   static void setLiveEngine(String engine) => _p.setString('live_engine', engine);

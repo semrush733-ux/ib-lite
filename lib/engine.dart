@@ -79,6 +79,8 @@ abstract class PlaybackEngine {
 
   /// The stream's sound cannot be decoded by this engine on this device (the format's name).
   Stream<String> get soundUnsupported => const Stream.empty();
+  /// The stream has sound but nothing is coming out of the audio output (only MPV can tell).
+  Future<bool> audioStuck() async => false;
   /// The enhanced picture could not start: plays on without it.
   Stream<void> get enhanceFailed => const Stream.empty();
   /// The first picture is on the screen.
@@ -332,6 +334,20 @@ class MpvEngine extends PlaybackEngine {
     }
   }
 
+  @override
+  Future<bool> audioStuck() async {
+    if (_native == null || _disposed) return false;
+    // No audio in the stream: nothing to be stuck. Sound in the stream but no audio output
+    // parameters: the audio decoder or the output never started.
+    final codec = await _get('audio-codec-name');
+    if (codec.isEmpty) {
+      final aid = await _get('aid');
+      if (aid.isEmpty || aid == 'no' || aid == 'false') return false;
+    }
+    final out = await _get('audio-out-params/samplerate');
+    return out.isEmpty;
+  }
+
   static final Map<int, String> _shaderPaths = {};
 
   static Future<String> _shader(int level) async {
@@ -507,7 +523,7 @@ class ExoEngine extends PlaybackEngine {
   static bool _hooked = false;
 
   /// Only the Android app has it (not the web or the Samsung / LG versions).
-  static bool get available => !kIsWeb && defaultTargetPlatform == TargetPlatform.android && !Store.vlcBlocked;
+  static bool get available => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   final bool live;
   int _id = 0;
@@ -539,7 +555,6 @@ class ExoEngine extends PlaybackEngine {
   static Future<ExoEngine> create({required bool live, int startMs = 1500, int rebufMs = 3000}) async {
     if (!_hooked) {
       _hooked = true;
-      WidgetsBinding.instance.addObserver(_VlcGuard());
       _channel.setMethodCallHandler((call) async {
         if (call.method != 'event') return null;
         final m = call.arguments;
@@ -782,7 +797,6 @@ class ExoEngine extends PlaybackEngine {
     await _call('dispose');
     _disposed = true;
     _live.remove(_id);
-    if (_live.isEmpty) unawaited(Store.setVlcGuard(false));
     for (final c in [_position, _duration, _buffering, _completed, _tracks, _messages, _noSound, _enhanceFailed, _firstFrame]) {
       await c.close();
     }
@@ -833,226 +847,6 @@ class ExoEngine extends PlaybackEngine {
           ),
         ],
       );
-  }
-}
-
-
-// ------------------------------------------------------------------------------------- VLC
-
-/// VLC (libVLC) as the last player to try: it only runs when ExoPlayer and MPV both failed on a
-/// channel, so streams that are broken in unusual ways still play. The same shape as [ExoEngine]:
-/// the picture goes into a Flutter texture and the app's own controls stay on top.
-/// VLC's crash guard is only on while the app is in front: going to the background is not a crash.
-class _VlcGuard with WidgetsBindingObserver {
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
-      unawaited(Store.setVlcGuard(false));
-    } else if (state == AppLifecycleState.resumed && VlcEngine._live.isNotEmpty) {
-      unawaited(Store.setVlcGuard(true));
-    }
-  }
-}
-
-class VlcEngine extends PlaybackEngine {
-  VlcEngine._(this.live);
-
-  static const _channel = MethodChannel('b1g/vlc');
-  static final Map<int, VlcEngine> _live = {};
-  static bool _hooked = false;
-
-  /// Only the Android app has it.
-  static bool get available => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-
-  final bool live;
-  int _id = 0;
-  final ValueNotifier<int> _texture = ValueNotifier(-1);
-  final ValueNotifier<Size> _size = ValueNotifier(Size.zero);
-  bool _disposed = false;
-
-  final _position = StreamController<Duration>.broadcast();
-  final _duration = StreamController<Duration>.broadcast();
-  final _buffering = StreamController<bool>.broadcast();
-  final _completed = StreamController<bool>.broadcast();
-  final _tracks = StreamController<Tracks>.broadcast();
-  final _messages = StreamController<EngineMessage>.broadcast();
-  final _firstFrame = StreamController<void>.broadcast();
-
-  Duration _dur = Duration.zero;
-  Tracks _trackList = Tracks();
-  bool _playing = false;
-  bool _isBuffering = true;
-
-  static Future<VlcEngine> create({required bool live, int cacheMs = 2000}) async {
-    if (!_hooked) {
-      _hooked = true;
-      _channel.setMethodCallHandler((call) async {
-        if (call.method != 'event') return null;
-        final m = call.arguments;
-        if (m is! Map) return null;
-        final id = (m['id'] as num?)?.toInt() ?? 0;
-        _live[id]?._onEvent(m);
-        return null;
-      });
-    }
-    final e = VlcEngine._(live);
-    await Store.setVlcGuard(true);
-    final r = await _channel.invokeMethod<Map<dynamic, dynamic>>(
-        'create', {'live': live, 'ua': kUserAgent, 'cacheMs': cacheMs});
-    e._id = (r?['id'] as num?)?.toInt() ?? 0;
-    e._texture.value = (r?['texture'] as num?)?.toInt() ?? -1;
-    if (e._id == 0 || e._texture.value < 0) throw StateError('VLC could not start');
-    _live[e._id] = e;
-    return e;
-  }
-
-  void _onEvent(Map<dynamic, dynamic> m) {
-    if (_disposed) return;
-    switch (m['type']) {
-      case 'state':
-        final pos = Duration(milliseconds: (m['pos'] as num?)?.toInt() ?? 0);
-        final dur = Duration(milliseconds: (m['dur'] as num?)?.toInt() ?? 0);
-        final buf = m['buffering'] == true;
-        _playing = m['playing'] == true;
-        if (dur != _dur) {
-          _dur = dur;
-          _duration.add(dur);
-        }
-        if (buf != _isBuffering) {
-          _isBuffering = buf;
-          _buffering.add(buf);
-        }
-        if (_playing) _position.add(pos);
-      case 'size':
-        final w = (m['w'] as num?)?.toDouble() ?? 0;
-        final h = (m['h'] as num?)?.toDouble() ?? 0;
-        if (w > 0 && h > 0) _size.value = Size(w, h);
-      case 'tracks':
-        final list = m['list'];
-        if (list is List) {
-          final audio = <AudioTrack>[];
-          final subs = <SubtitleTrack>[];
-          for (final t in list) {
-            if (t is! Map) continue;
-            final id = (t['id'] ?? '').toString();
-            final label = t['label']?.toString();
-            if (t['kind'] == 'a') audio.add(AudioTrack(id, label, null));
-            if (t['kind'] == 's') subs.add(SubtitleTrack(id, label, null));
-          }
-          _trackList = Tracks(audio: audio, subtitle: subs, video: _trackList.video);
-          _tracks.add(_trackList);
-        }
-      case 'ended':
-        _completed.add(true);
-      case 'firstframe':
-        _firstFrame.add(null);
-      case 'error':
-        _messages.add(EngineMessage('vlc: ${m['message'] ?? 'failed to open'}', true));
-    }
-  }
-
-  Future<void> _call(String method, [Map<String, Object?> args = const {}]) async {
-    if (_disposed) return;
-    try {
-      await _channel.invokeMethod<void>(method, {'id': _id, ...args});
-    } catch (_) {}
-  }
-
-  @override
-  String get name => 'vlc';
-  @override
-  Stream<Duration> get position => _position.stream;
-  @override
-  Stream<Duration> get duration => _duration.stream;
-  @override
-  Stream<bool> get buffering => _buffering.stream;
-  @override
-  Stream<bool> get completed => _completed.stream;
-  @override
-  Stream<Tracks> get tracks => _tracks.stream;
-  @override
-  Stream<EngineMessage> get messages => _messages.stream;
-  @override
-  Stream<void> get firstFrame => _firstFrame.stream;
-  @override
-  Duration get durationNow => _dur;
-  @override
-  Tracks get tracksNow => _trackList;
-  @override
-  int get width => _size.value.width.toInt();
-  @override
-  int get height => _size.value.height.toInt();
-  @override
-  bool get playing => _playing;
-  @override
-  bool get isBuffering => _isBuffering;
-
-  @override
-  Future<void> open(String url, Duration start) {
-    _dur = Duration.zero;
-    _trackList = Tracks();
-    _isBuffering = true;
-    return _call('open', {'url': url, 'startMs': start.inMilliseconds});
-  }
-
-  @override
-  Future<void> stop() => _call('stop');
-  @override
-  Future<void> play() => _call('play');
-  @override
-  Future<void> pause() => _call('pause');
-  @override
-  Future<void> seek(Duration to) => _call('seek', {'ms': to.inMilliseconds});
-  @override
-  Future<void> setRate(double rate) => _call('rate', {'rate': rate});
-  @override
-  Future<void> setAudioTrack(AudioTrack track) => _call('track', {'kind': 'a', 'track': track.id});
-  @override
-  Future<void> setSubtitleTrack(SubtitleTrack track) => _call('track', {'kind': 's', 'track': track.id});
-  @override
-  Future<void> setVideoTrack(VideoTrack track) async {}
-
-  @override
-  Future<List<String>> facts() async => [
-        'Engine: VLC',
-        if (width > 0 && height > 0) 'Picture: $width x $height',
-      ];
-
-  @override
-  Future<void> dispose() async {
-    if (_disposed) return;
-    await _call('dispose');
-    _disposed = true;
-    _live.remove(_id);
-    for (final c in [_position, _duration, _buffering, _completed, _tracks, _messages, _firstFrame]) {
-      await c.close();
-    }
-  }
-
-  @override
-  Widget view({required BoxFit fit, required double subtitlePad}) {
-    return ColoredBox(
-      color: Colors.black,
-      child: ValueListenableBuilder<Size>(
-        valueListenable: _size,
-        builder: (context, size, _) {
-          final s = size.isEmpty ? const Size(1920, 1080) : size;
-          return ClipRect(
-            child: FittedBox(
-              fit: fit,
-              child: SizedBox(
-                width: s.width,
-                height: s.height,
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _texture,
-                  builder: (context, id, _) => Texture(textureId: id),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
   }
 }
 

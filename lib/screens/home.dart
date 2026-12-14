@@ -93,7 +93,6 @@ class _HomeScreenState extends State<HomeScreen> {
     ListPrefetch.start(widget.api);
     Backend.changes.addListener(_onBackendChange);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _vlcCrashNotice();
       _maybeNotice();
       _expiryReminder();
     });
@@ -231,30 +230,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     _expiryOpen = false;
-  }
-
-  /// VLC closed the app last time: it is switched off and the players are back on ExoPlayer.
-  Future<void> _vlcCrashNotice() async {
-    if (!Store.vlcCrashNotice || !mounted) return;
-    Store.vlcCrashNotice = false;
-    log('vlc crash notice');
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: C.panel,
-        icon: const Icon(Icons.shield_outlined, color: Color(0xFFFFC94A), size: 34),
-        title: const Text('VLC was switched off'),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: const Text(
-            'The app closed while VLC was playing, so VLC is now off on this device. '
-            'Your players are back on ExoPlayer.',
-            style: TextStyle(height: 1.5),
-          ),
-        ),
-        actions: [TextButton(autofocus: true, onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))],
-      ),
-    );
   }
 
   /// A message set on the website (Cloud Notices): shown once on this device.

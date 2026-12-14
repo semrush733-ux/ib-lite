@@ -210,11 +210,9 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
     final request = ++_pvRequest;
     PlaybackEngine engine;
     try {
-      engine = VlcEngine.available && Store.liveEngine == 'vlc'
-          ? await VlcEngine.create(live: true)
-          : ExoEngine.available && Store.liveEngine == 'exo'
-              ? await ExoEngine.create(live: true)
-              : MpvEngine(live: true, direct: false);
+      engine = ExoEngine.available && Store.liveEngine == 'exo'
+          ? await ExoEngine.create(live: true)
+          : MpvEngine(live: true, direct: false);
     } catch (_) {
       engine = MpvEngine(live: true, direct: false);
     }

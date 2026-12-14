@@ -366,18 +366,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           text: 'Plays almost every format, Dolby (AC3) sound too. Choose it if something will not play well.',
           onTap: () => onPick('mpv'),
         ),
-        if (VlcEngine.available) ...[
-          const SizedBox(height: 10),
-          _option(
-            selected: current == 'vlc',
-            icon: Icons.traffic_rounded,
-            iconColor: const Color(0xFFFF8A00),
-            title: 'VLC Player',
-            text: 'Copes with broken or unusual streams. It already steps in by itself when the other two fail; '
-                'choose it here to use it for everything.',
-            onTap: () => onPick('vlc'),
-          ),
-        ],
         const SizedBox(height: 16),
         const Text(
           'When a video will not start on the chosen player, the app tries the other one by itself. '

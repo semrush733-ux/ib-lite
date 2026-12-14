@@ -18,7 +18,6 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     // ExoPlayer engine: draws into a Flutter texture under the app's own player controls.
     private var exo: ExoEngine? = null
-    private var vlc: VlcEngine? = null
     private val net by lazy { NetHelper(this) }
     private val vpn by lazy { VpnHelper(this) }
     // Alexa / Google Assistant commands for the player, and the app's own microphone.
@@ -220,7 +219,6 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         exo = ExoEngine(applicationContext, flutterEngine.renderer, flutterEngine.dartExecutor.binaryMessenger)
-        vlc = VlcEngine(applicationContext, flutterEngine.renderer, flutterEngine.dartExecutor.binaryMessenger)
         voice = VoiceHelper(this, flutterEngine.dartExecutor.binaryMessenger)
         pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "b1g/pip").also { ch ->
             ch.setMethodCallHandler { call, result ->
@@ -358,8 +356,6 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         exo?.disposeAll()
         exo = null
-        vlc?.disposeAll()
-        vlc = null
         pipChannel?.setMethodCallHandler(null)
         pipChannel = null
         voice?.release()
