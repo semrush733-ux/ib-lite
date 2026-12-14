@@ -239,6 +239,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   int _heavyTicks = 0;
   bool _sawFirstFrame = false;
   bool _pictureActed = false;
+  bool _vlcTried = false;
   DateTime _readyAt = DateTime.now();
   String _streamKey = '';
   // Reconnects keep the last picture on screen (instead of black) until the stream is back;
@@ -334,8 +335,22 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       _engineName = 'mpv';
       _engineSwitched = true;
     }
+    // Only VLC could play this stream before: straight to VLC.
+    if (VlcEngine.available && _streamKey.isNotEmpty && Store.vlcStreams.contains(_streamKey)) {
+      _engineName = 'vlc';
+      _engineSwitched = true;
+      _vlcTried = true;
+    }
     final buf = Smooth.profileFor(_streamKey, live: widget.live);
-    if (_engineName == 'exo' && ExoEngine.available) {
+    if (_engineName == 'vlc' && VlcEngine.available) {
+      try {
+        engine = await VlcEngine.create(live: widget.live, cacheMs: buf.startMs < 1500 ? 1500 : buf.startMs);
+      } catch (e) {
+        log('vlc could not start: ${e.runtimeType}');
+        _engineName = 'mpv';
+        engine = MpvEngine(live: widget.live, direct: _direct)..pauseWait = buf.mpvWait;
+      }
+    } else if (_engineName == 'exo' && ExoEngine.available) {
       try {
         engine = await ExoEngine.create(live: widget.live, startMs: buf.startMs, rebufMs: buf.rebufMs);
       } catch (e) {
@@ -762,6 +777,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _videoHeight = h;
     log('ready index=$_index format=${formatOfUrl(url)} video=${w}x$h mode=${_direct ? 'direct' : 'gpu'} engine=$_engineName');
     LastStream.playing(_videoSize, _engineName);
+    if (_engineName == 'vlc' && _streamKey.isNotEmpty) Store.addVlcStream(_streamKey);
     if (widget.live && !kIsWeb) {
       // How long this format took to show the picture (not counted when the preview handed over
       // a stream that was already playing).
@@ -843,9 +859,16 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
 
   /// Moves this video to the other player, once per video. False when that was done already.
   bool _switchEngine() {
-    if (!ExoEngine.available || _engineSwitched) return false;
-    _engineSwitched = true;
-    _engineName = _engineName == 'exo' ? 'mpv' : 'exo';
+    if (!ExoEngine.available) return false;
+    if (_engineSwitched) {
+      // ExoPlayer and MPV both had their turn: VLC is the last one to try, once.
+      if (_vlcTried || _engineName == 'vlc' || !VlcEngine.available) return false;
+      _vlcTried = true;
+      _engineName = 'vlc';
+    } else {
+      _engineSwitched = true;
+      _engineName = _engineName == 'exo' ? 'mpv' : 'exo';
+    }
     log('switching engine to $_engineName');
     _fails = 0;
     _urlIndex = 0;
@@ -863,6 +886,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   void _resetEngine() {
     _engineName = ExoEngine.available ? (widget.live ? Store.liveEngine : Store.engine) : 'mpv';
     _engineSwitched = false;
+    _vlcTried = false;
   }
 
   void _failed({bool countsAsFailure = true}) {

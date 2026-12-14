@@ -604,6 +604,14 @@ class Store {
     _p.setStringList('exo_no_sound', l.length > 400 ? l.sublist(l.length - 400) : l);
   }
 
+  /// Streams that only VLC could play on this device (ExoPlayer and MPV both failed): they start on VLC.
+  static List<String> get vlcStreams => _p.getStringList('vlc_streams') ?? const [];
+  static void addVlcStream(String key) {
+    if (vlcStreams.contains(key)) return;
+    final l = [...vlcStreams, key];
+    _p.setStringList('vlc_streams', l.length > 300 ? l.sublist(l.length - 300) : l);
+  }
+
   /// Player for Live TV, chosen separately from the one for films and series ([engine]).
   static String get liveEngine {
     final v = _p.getString('live_engine') ?? '';

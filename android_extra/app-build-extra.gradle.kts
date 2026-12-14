@@ -39,3 +39,8 @@ if (!brandAppId.isNullOrBlank()) {
         }
     }
 }
+
+// ---- Third player engine: VLC (libVLC), only used when ExoPlayer and MPV both fail on a channel ----
+dependencies {
+    implementation("org.videolan.android:libvlc-all:3.6.5")
+}
