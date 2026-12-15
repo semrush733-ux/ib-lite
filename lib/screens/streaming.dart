@@ -10,7 +10,7 @@ import '../streaming.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import '../xtream.dart';
-import 'browse.dart' show askSearch;
+import '../search_pad.dart';
 import 'movie.dart';
 import 'series.dart';
 
@@ -104,7 +104,8 @@ class _StreamingScreenState extends State<StreamingScreen> {
   }
 
   Future<void> _search() async {
-    final q = await askSearch(context, _query);
+    final f = _found;
+    final q = await showSearchPad(context, _query, items: f == null ? null : Future.value([...f.movies, ...f.series]));
     if (q == null || !mounted) return;   // cancelled: keep what was shown
     setState(() => _query = q);
   }

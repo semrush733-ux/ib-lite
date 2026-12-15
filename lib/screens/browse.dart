@@ -11,6 +11,7 @@ import '../i18n.dart';
 import '../parental.dart';
 import '../input_mode.dart';
 import '../start_poster.dart';
+import '../search_pad.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../voice.dart';
@@ -615,7 +616,7 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
   Future<void> _search() async {
     if (_justSearched) return; // the same key press again: no second search box
     _focusTimer?.cancel();
-    final q = await _askSearch(context, _query);
+    final q = await showSearchPad(context, _query, items: _loadAll());
     _searchClosed = DateTime.now();
     if (q == null || q.isEmpty || !mounted) return;
     await _runSearch(q);
