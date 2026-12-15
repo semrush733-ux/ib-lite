@@ -25,7 +25,8 @@ void main() {
       ),
     ));
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
 
     // After every arrow press the focus sits on one key (or button), never on the whole screen.
     for (final k in [
