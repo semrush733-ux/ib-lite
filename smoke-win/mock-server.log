@@ -1,0 +1,34 @@
+mock IPTV server on port 8787, media in D:\a\ib-lite\ib-lite\ci\media, channel 1 is 1080i
+POST /wp-json/b1g/v1/device/register fields=hwid,platform
+20:18:17 "POST /wp-json/b1g/v1/device/register HTTP/1.1" 200 -
+20:18:17 "GET /wp-json/b1g/v1/device/status?device_id=B1G-TEST01&pairing_code=123456 HTTP/1.1" 200 -
+20:18:17 "GET /wp-json/b1g/v1/app/config?platform=android-tv&version_code=0&device_id=B1G-TEST01 HTTP/1.1" 200 -
+20:18:17 "GET /wp-json/b1g/v1/lite/country?device_id=B1G-TEST01 HTTP/1.1" 404 -
+20:18:22 "GET /wp-json/b1g/v1/device/playlists?device_id=B1G-TEST01&pairing_code=123456 HTTP/1.1" 200 -
+20:18:30 "GET /player_api.php?username=demo&password=demo HTTP/1.1" 200 -
+20:18:36 "GET /player_api.php?username=demo&password=demo&action=get_live_categories HTTP/1.1" 200 -
+20:18:36 "GET /player_api.php?username=demo&password=demo&action=get_live_streams&category_id=1 HTTP/1.1" 200 -
+20:18:36 "GET /logo.png HTTP/1.1" 200 -
+20:18:38 "GET /player_api.php?username=demo&password=demo&action=get_vod_categories HTTP/1.1" 200 -
+20:18:40 "GET /player_api.php?username=demo&password=demo&action=get_series_categories HTTP/1.1" 200 -
+20:18:41 "GET /logo.png HTTP/1.1" 200 -
+20:18:41 "GET /player_api.php?username=demo&password=demo&action=get_simple_data_table&stream_id=5 HTTP/1.1" 200 -
+20:18:42 "GET /wp-json/b1g/v1/device/inbox?device_id=B1G-TEST01&pairing_code=123456 HTTP/1.1" 404 -
+20:18:43 "GET /live/demo/demo/5.m3u8 HTTP/1.1" 404 -
+20:18:49 "GET /logo.png HTTP/1.1" 200 -
+20:19:09 "GET /player_api.php?username=demo&password=demo&action=get_short_epg&stream_id=5&limit=4 HTTP/1.1" 200 -
+20:19:09 "GET /wp-json/b1g/v1/device/inbox?device_id=B1G-TEST01&pairing_code=123456 HTTP/1.1" 404 -
+20:19:09 "GET /wp-json/b1g/v1/device/status?device_id=B1G-TEST01&pairing_code=123456 HTTP/1.1" 200 -
+20:19:09 "GET /wp-json/b1g/v1/app/config?platform=android-tv&version_code=0&device_id=B1G-TEST01 HTTP/1.1" 200 -
+20:19:09 "GET /wp-json/b1g/v1/lite/country?device_id=B1G-TEST01 HTTP/1.1" 404 -
+LIVE open
+20:19:09 "GET /live/demo/demo/5.ts HTTP/1.1" 200 -
+20:19:12 "GET /player_api.php?username=demo&password=demo&action=get_simple_data_table&stream_id=3 HTTP/1.1" 200 -
+20:19:13 "GET /player_api.php?username=demo&password=demo&action=get_simple_data_table&stream_id=2 HTTP/1.1" 200 -
+20:19:14 "GET /player_api.php?username=demo&password=demo&action=get_simple_data_table&stream_id=1 HTTP/1.1" 200 -
+20:19:15 "GET /live/demo/demo/1.m3u8 HTTP/1.1" 404 -
+LIVE close after 966656 bytes
+LIVE open
+20:19:18 "GET /live/demo/demo/1.ts HTTP/1.1" 200 -
+20:19:20 "GET /player_api.php?username=demo&password=demo&action=get_short_epg&stream_id=1&limit=4 HTTP/1.1" 200 -
+LIVE close after 6111232 bytes
