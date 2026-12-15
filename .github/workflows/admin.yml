@@ -67,6 +67,17 @@ jobs:
               img.save('android/app/src/main/res/mipmap-%s/ic_launcher.png' % name)
           PY
 
+      - name: Switch off the Android lint step (its tool crashes inside a plugin; the build does not need it)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/nolint.gradle <<'G'
+          allprojects {
+            tasks.configureEach { t ->
+              if (t.name.startsWith('lintVital') || t.name.startsWith('lintAnalyze') || t.name.startsWith('lintReport')) t.enabled = false
+            }
+          }
+          G
+
       - name: Get packages
         working-directory: admin_app
         run: flutter pub get
