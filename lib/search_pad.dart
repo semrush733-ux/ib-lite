@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,39 +11,69 @@ import 'voice.dart';
 import 'widgets.dart';
 import 'xtream.dart';
 
-/// Lower case, letters and digits only ("Spider-Man" and "spider man" read the same).
+const _accentFrom = 'àáâãäåèéêëìíîïòóôõöùúûüçñ';
+const _accentTo = 'aaaaaaeeeeiiiiooooouuuucn';
+
+/// Lower case, letters and digits only ("Spider-Man" and "spider man" read the same). Plain code-unit
+/// checks, no regular expressions: this runs over every title of the playlist.
 String searchNorm(String s) {
-  const from = 'àáâãäåèéêëìíîïòóôõöùúûüçñ';
-  const to = 'aaaaaaeeeeiiiiooooouuuucn';
   final b = StringBuffer();
-  for (final ch in s.toLowerCase().split('')) {
-    final k = from.indexOf(ch);
-    final c = k >= 0 ? to[k] : ch;
-    b.write(RegExp(r'[a-z0-9؀-ۿऀ-ॿ]').hasMatch(c) ? c : ' ');
+  var space = true; // swallows leading and doubled spaces
+  for (final u in s.toLowerCase().codeUnits) {
+    var c = u;
+    if (c >= 0xE0 && c <= 0xFF) {
+      final k = _accentFrom.indexOf(String.fromCharCode(c));
+      if (k >= 0) c = _accentTo.codeUnitAt(k);
+    }
+    final keep = (c >= 0x61 && c <= 0x7A) || (c >= 0x30 && c <= 0x39) || (c >= 0x600 && c <= 0x6FF) || (c >= 0x900 && c <= 0x97F);
+    if (keep) {
+      b.writeCharCode(c);
+      space = false;
+    } else if (!space) {
+      b.write(' ');
+      space = true;
+    }
   }
-  return b.toString().replaceAll(RegExp(r' +'), ' ').trim();
+  final r = b.toString();
+  return r.endsWith(' ') ? r.substring(0, r.length - 1) : r;
 }
 
 final _tags = RegExp(r'[\[\(][^\]\)]*[\]\)]');
 
 class _Entry {
-  _Entry(this.item)
-      : norm = searchNorm(item.name),
-        words = searchNorm(item.name).split(' '),
-        key = searchNorm(item.name.replaceAll(_tags, ' '));
+  _Entry(this.item, String name)
+      : norm = searchNorm(name),
+        key = searchNorm(name.replaceAll(_tags, ' ')) {
+    words = norm.split(' ');
+    joined = norm.replaceAll(' ', '');
+  }
   final XItem item;
   final String norm;
-  final List<String> words;
+  late final List<String> words;
+  late final String joined;
 
   /// The name without its "[Hindi]" / "(2020)" tags: one suggestion per film, not one per tag.
   final String key;
-  late final String joined = norm.replaceAll(' ', '');
 }
 
-/// The titles of a playlist, ready to be asked "what starts like this?" after every key.
+/// The titles of a playlist, ready to be asked "what starts like this?" after every key. It is filled
+/// in small slices ([add]) so a big playlist never freezes the screen, and it answers from whatever
+/// is in already.
 class SuggestIndex {
-  SuggestIndex(Iterable<XItem> items) : _entries = [for (final i in items) _Entry(i)];
-  final List<_Entry> _entries;
+  final List<_Entry> _entries = [];
+
+  // The last answer's loose matches: the next key usually only narrows them.
+  String _lastQ = '';
+  List<_Entry> _lastPool = const [];
+  int _lastCount = -1;
+
+  int get length => _entries.length;
+
+  void add(Iterable<XItem> items) {
+    for (final i in items) {
+      _entries.add(_Entry(i, i.name));
+    }
+  }
 
   /// Up to [limit] titles for what has been typed so far: names that start with it first, then
   /// names where every typed word starts a word, then names that contain the letters anywhere.
@@ -51,18 +82,38 @@ class SuggestIndex {
     if (q.isEmpty) return const [];
     final words = q.split(' ');
     final starts = <_Entry>[], prefixes = <_Entry>[], contains = <_Entry>[];
-    const cap = 80;
-    for (final e in _entries) {
-      if (e.norm.startsWith(q)) {
-        if (starts.length < cap) starts.add(e);
-        continue;
+    const cap = 60;
+    if (q.length < 2) {
+      // One letter: only the titles that begin with it (everything else would be noise).
+      for (final e in _entries) {
+        if (e.norm.startsWith(q) && starts.length < cap) starts.add(e);
+        if (starts.length >= cap) break;
       }
-      if (prefixes.length >= cap && contains.length >= cap) continue;
-      if (words.every((w) => e.words.any((n) => n.startsWith(w)))) {
-        if (prefixes.length < cap) prefixes.add(e);
-      } else if (words.every((w) => e.norm.contains(w) || e.joined.contains(w))) {
-        if (contains.length < cap) contains.add(e);
+    } else {
+      final narrow = _lastQ.isNotEmpty && q.startsWith(_lastQ) && _lastCount == _entries.length;
+      final pool = narrow ? _lastPool : _entries;
+      final loose = <_Entry>[];
+      for (final e in pool) {
+        var all = true;
+        for (final w in words) {
+          if (!e.norm.contains(w) && !e.joined.contains(w)) {
+            all = false;
+            break;
+          }
+        }
+        if (!all) continue;
+        loose.add(e);
+        if (e.norm.startsWith(q)) {
+          if (starts.length < cap) starts.add(e);
+        } else if (words.every((w) => e.words.any((n) => n.startsWith(w)))) {
+          if (prefixes.length < cap) prefixes.add(e);
+        } else if (contains.length < cap) {
+          contains.add(e);
+        }
       }
+      _lastQ = q;
+      _lastPool = loose;
+      _lastCount = _entries.length;
     }
     int byLength(_Entry a, _Entry b) {
       final c = a.norm.length.compareTo(b.norm.length);
@@ -107,9 +158,10 @@ class _SearchPad extends StatefulWidget {
 class _SearchPadState extends State<_SearchPad> {
   late String _text = widget.initial;
   late final TextEditingController _field = TextEditingController(text: widget.initial);
-  SuggestIndex? _index;
+  final SuggestIndex _index = SuggestIndex();
   bool _loading = true;
   List<XItem> _found = const [];
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -118,30 +170,43 @@ class _SearchPadState extends State<_SearchPad> {
     if (f == null) {
       _loading = false;
     } else {
-      f.then((all) {
-        if (!mounted) return;
-        setState(() {
-          _index = SuggestIndex(all.where(Store.allowed));
-          _loading = false;
-          _found = _index!.suggest(_text);
-        });
-      }).catchError((Object _) {
+      f.then(_build).catchError((Object _) {
         if (mounted) setState(() => _loading = false);
       });
     }
   }
 
+  /// Fills the index a slice at a time, so typing stays smooth however big the playlist is.
+  Future<void> _build(List<XItem> all) async {
+    const slice = 1200;
+    for (var i = 0; i < all.length; i += slice) {
+      if (!mounted) return;
+      _index.add(all.sublist(i, math.min(i + slice, all.length)).where(Store.allowed));
+      if (i == 0 && _text.trim().isNotEmpty) _refresh();
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    if (!mounted) return;
+    _loading = false;
+    _refresh();
+  }
+
+  void _refresh() {
+    final r = _index.suggest(_text);
+    if (mounted) setState(() => _found = r);
+  }
+
   @override
   void dispose() {
+    _debounce?.cancel();
     _field.dispose();
     super.dispose();
   }
 
   void _set(String v) {
-    setState(() {
-      _text = v;
-      _found = _index?.suggest(v) ?? const [];
-    });
+    setState(() => _text = v);
+    // The box shows every key at once; the list follows a moment later, after the last key.
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 90), _refresh);
   }
 
   void _add(String s) => _set(_text + s);
