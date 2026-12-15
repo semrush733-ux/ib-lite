@@ -429,7 +429,29 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
     final all = _all ??= await widget.api.items(widget.kind);
     // The "All ..." row shows the total once it is known.
     if (mounted) setState(() {});
+    _norms(all); // ready before the first search
     return all;
+  }
+
+  /// Every title in search form, made once per list (in slices, so the screen never stops).
+  List<String>? _normList;
+  Object? _normOf;
+  Future<List<String>>? _normBuilding;
+
+  Future<List<String>> _norms(List<XItem> all) {
+    if (identical(_normOf, all) && _normList != null) return Future.value(_normList!);
+    if (identical(_normOf, all) && _normBuilding != null) return _normBuilding!;
+    _normOf = all;
+    _normList = null;
+    return _normBuilding = () async {
+      final out = List<String>.filled(all.length, '');
+      for (var i = 0; i < all.length; i++) {
+        out[i] = searchNorm(all[i].name);
+        if (i % 4000 == 3999) await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      if (identical(_normOf, all)) _normList = out;
+      return out;
+    }();
   }
 
   /// "Recently Added": the newest titles by the date the server added them (titles without a
@@ -650,11 +672,27 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
     try {
       final all = await _loadAll();
       if (!mounted || request != _request) return;
-      final words = _norm(q).split(' ').where((w) => w.isNotEmpty).toList();
-      final found = all
-          .where((i) => Store.allowed(i) && _matches(_norm(i.name), words))
-          .take(400)
-          .toList();
+      final words = searchNorm(q).split(' ').where((w) => w.isNotEmpty).toList();
+      final norms = await _norms(all);
+      if (!mounted || request != _request) return;
+      // Best first: the title starts with the typed words, then a word starts with them, then the rest.
+      final lead = words.join(' ');
+      final first = <XItem>[], second = <XItem>[], rest = <XItem>[];
+      for (var i = 0; i < all.length; i++) {
+        final n = norms[i];
+        if (!_matches(n, words)) continue;
+        final item = all[i];
+        if (!Store.allowed(item)) continue;
+        if (n.startsWith(lead)) {
+          first.add(item);
+        } else if (n.contains(' $lead')) {
+          second.add(item);
+        } else {
+          rest.add(item);
+        }
+        if (first.length >= 400) break;
+      }
+      final found = [...first, ...second, ...rest].take(400).toList();
       setState(() => _items = found);
       log('browse ${widget.kind.name} search=${found.length}');
     } catch (e) {
@@ -663,25 +701,14 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
     }
   }
 
-  /// Lower case, letters and digits only (so "Spider-Man" is found with "spider man").
-  static String _norm(String s) {
-    const from = 'àáâãäåèéêëìíîïòóôõöùúûüçñ';
-    const to = 'aaaaaaeeeeiiiiooooouuuucn';
-    final b = StringBuffer();
-    for (final ch in s.toLowerCase().split('')) {
-      final k = from.indexOf(ch);
-      final c = k >= 0 ? to[k] : ch;
-      b.write(RegExp(r'[a-z0-9\u0600-\u06ff\u0900-\u097f]').hasMatch(c) ? c : ' ');
-    }
-    return b.toString().replaceAll(RegExp(r' +'), ' ').trim();
-  }
-
   /// Every typed word is somewhere in the name.
   static bool _matches(String name, List<String> words) {
     if (words.isEmpty) return false;
-    final joined = name.replaceAll(' ', '');
+    String? joined; // only made when a word is not found as typed ("spiderman" for "spider man")
     for (final w in words) {
-      if (!name.contains(w) && !joined.contains(w)) return false;
+      if (name.contains(w)) continue;
+      if ((joined ??= name.replaceAll(' ', '')).contains(w)) continue;
+      return false;
     }
     return true;
   }
