@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
 import 'remote_brand.dart';
+import 'store.dart' show Store;
 import 'theme.dart' show log;
 import 'tmdb.dart' show Tmdb;
 
@@ -622,6 +623,7 @@ class Backend {
     try {
       final data = await _get('/device/inbox?device_id=$deviceId&pairing_code=$pairingCode');
       await _storeStatus(data['device']);
+      syncCountry();
       final items = data['items'];
       if (items is! List || items.isEmpty) return const [];
       final shown = <InboxMessage>[];
@@ -648,6 +650,32 @@ class Backend {
     }
   }
 
+  static bool _countryBusy = false;
+
+  /// The provider can give this TV a country in the Admin Panel (by its MAC). When what the website
+  /// says changes, it becomes this TV's "My Country"; the customer can still change it later in
+  /// Settings (until the provider sets another one). Nothing is asked when the website has no
+  /// such route (older plugin) or no connection.
+  static Future<void> syncCountry() async {
+    if (_countryBusy || !registered || !configured) return;
+    _countryBusy = true;
+    try {
+      final d = await _get('/lite/country?device_id=${Uri.encodeQueryComponent(deviceId)}');
+      if (d is! Map) return;
+      final code = '${d['country'] ?? ''}'.toUpperCase();
+      final seen = _p?.getString('b1g_admin_country') ?? '';
+      if (code == seen) return;
+      await _p?.setString('b1g_admin_country', code);
+      if (code.isEmpty && seen.isEmpty) return;
+      Store.setCountry(code);
+      changes.value++;
+      log('country set by the provider: ${code.isEmpty ? 'all' : code}');
+    } catch (_) {
+    } finally {
+      _countryBusy = false;
+    }
+  }
+
   /// Refreshes the licence; on network trouble the cached status stays.
   static Future<void> refreshStatus() async {
     if (!registered && !await ensureRegistered()) return;
@@ -655,6 +683,7 @@ class Backend {
       final data =
           await _get('/device/status?device_id=$deviceId&pairing_code=$pairingCode');
       await _storeStatus(data['device']);
+      syncCountry();
     } on BackendException catch (e) {
       // A definite server answer (e.g. device deleted) is respected; keep cache otherwise.
       log('backend status: ${e.message}');

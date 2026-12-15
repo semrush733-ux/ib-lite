@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'countries.dart';
 import 'main.dart' show toast, SettingsPage;
 
 const _red = Color(0xFFE3262F);
@@ -677,6 +678,14 @@ class _DeviceSheetState extends State<DeviceSheet> {
               label: const Text('Send a message to this TV'),
             ),
             const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CountryPage(initialMac: d.mac))),
+              icon: const Icon(Icons.public_rounded),
+              label: const Text('Set country (channels)'),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -897,6 +906,7 @@ class MorePage extends StatelessWidget {
           }, color: _amber),
         tile(Icons.install_mobile_rounded, 'App downloads', 'Downloader code and links for every app', () => go(const DownloadsPage()), color: const Color(0xFF1E88FF)),
         tile(Icons.campaign_rounded, 'Send a message', 'To one TV, chosen TVs or all of them', () => go(const NotifyPage())),
+        tile(Icons.public_rounded, 'Set a TV\'s country', 'Type a MAC, pick a country: the TV then shows only that country\'s channels', () => go(const CountryPage()), color: const Color(0xFF10B981)),
         tile(Icons.tv_rounded, 'All TVs', 'Search by MAC, name or login; block, reload, renew', () => go(const DevicesPage(title: 'All TVs'))),
         tile(Icons.notification_important_rounded, 'Ending soon', 'Renew or remind before they stop', () => go(const DevicesPage(filter: 'expiring', title: 'Ending in 7 days')), color: _amber),
         tile(Icons.monitor_heart_rounded, 'Server health (DNS)', 'Every server, DNS check, alerts to your phone', () => go(const HealthPage()), color: _green),
@@ -1408,11 +1418,13 @@ class _BrandingPageState extends State<BrandingPage> {
       setState(() => _c[field]!.text = url);
       toast(context, 'Uploaded. Tap Save.');
     } catch (e) {
-      if (mounted) toast(context, '$e', error: true);
+      if (mounted) toast(context, _nice(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  String _nice(Object e) => '$e'.contains('old Lite Player plugin') ? 'Install the Lite Notices plugin 1.2.0 on the website first.' : '$e';
 
   Future<void> _save() async {
     setState(() => _busy = true);
@@ -2326,6 +2338,165 @@ class _DownloadsPageState extends State<DownloadsPage> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+
+// ------------------------------------------------------------------------------ TV country
+
+/// Gives a TV a country by its MAC: the player then shows only that country's live channels
+/// (movies and series stay worldwide). Useful when the customer cannot do it in Settings.
+class CountryPage extends StatefulWidget {
+  const CountryPage({super.key, this.initialMac = ''});
+  final String initialMac;
+
+  @override
+  State<CountryPage> createState() => _CountryPageState();
+}
+
+class _CountryPageState extends State<CountryPage> {
+  late final _mac = TextEditingController(text: widget.initialMac);
+  final _find = TextEditingController();
+  String _current = '';
+  String _pick = '';
+  bool _looked = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialMac.isNotEmpty) _lookup();
+  }
+
+  @override
+  void dispose() {
+    _mac.dispose();
+    _find.dispose();
+    super.dispose();
+  }
+
+  bool get _macOk => _mac.text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length >= 6;
+
+  Future<void> _lookup() async {
+    if (!_macOk) return;
+    setState(() => _busy = true);
+    try {
+      final j = await Api.call('/lite/country', query: {'device_id': _mac.text.trim()});
+      if (!mounted) return;
+      setState(() {
+        _current = '${j['country'] ?? ''}';
+        _pick = _current;
+        _looked = true;
+      });
+    } catch (e) {
+      if (mounted) toast(context, _nice(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save(String code) async {
+    if (!_macOk) return;
+    setState(() => _busy = true);
+    try {
+      final j = await Api.call('/lite/country/set', body: {'device_id': _mac.text.trim(), 'country': code});
+      if (!mounted) return;
+      setState(() {
+        _current = code;
+        _pick = code;
+        _looked = true;
+      });
+      toast(context, '${j['message']}');
+    } catch (e) {
+      if (mounted) toast(context, _nice(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _find.text.trim().toLowerCase();
+    final shown = [for (final c in kAdminCountries) if (q.isEmpty || c.$2.toLowerCase().contains(q) || c.$1.toLowerCase() == q) c];
+    return Scaffold(
+      appBar: AppBar(title: const Text('TV country')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          const Text(
+            'The TV shows only live channels of this country. Movies and series stay worldwide.',
+            style: TextStyle(color: _muted),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _mac,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'TV MAC address', hintText: 'AA:BB:CC:DD:EE:FF'),
+            onChanged: (_) => setState(() => _looked = false),
+            onSubmitted: (_) => _lookup(),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy || !_macOk ? null : _lookup,
+                  icon: const Icon(Icons.search_rounded),
+                  label: const Text('Check this TV'),
+                ),
+              ),
+            ],
+          ),
+          if (_looked) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line)),
+              child: Row(
+                children: [
+                  const Icon(Icons.public_rounded, color: Color(0xFF10B981)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _current.isEmpty ? 'No country set by you: the customer chooses in Settings (or sees all).' : 'Set to ${countryLabel(_current)}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          TextField(
+            controller: _find,
+            decoration: const InputDecoration(labelText: 'Find a country', prefixIcon: Icon(Icons.search_rounded)),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          for (final c in shown)
+            ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+              leading: Text(flagOf(c.$1), style: const TextStyle(fontSize: 24)),
+              title: Text(c.$2),
+              trailing: _pick == c.$1 ? const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981)) : null,
+              onTap: () => setState(() => _pick = c.$1),
+            ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _busy || !_macOk || _pick.isEmpty ? null : () => _save(_pick),
+            icon: const Icon(Icons.save_rounded),
+            label: Text(_pick.isEmpty ? 'Pick a country' : 'Save ${countryLabel(_pick)} for this TV'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _busy || !_macOk ? null : () => _save(''),
+            icon: const Icon(Icons.public_off_rounded),
+            label: const Text('Remove (show all countries)'),
+          ),
+        ],
+      ),
     );
   }
 }
