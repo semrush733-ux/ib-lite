@@ -242,7 +242,11 @@ class _SearchPadState extends State<_SearchPad> {
     return Scaffold(
       backgroundColor: C.bg,
       body: SafeArea(
+        // Only listens to typed keys. It must not take focus itself: as a focus stop of its own it
+        // caught the arrow keys and the keyboard lost its highlight.
         child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
           onKeyEvent: _onKey,
           child: LayoutBuilder(builder: (context, box) {
             final wide = box.maxWidth >= 860;
