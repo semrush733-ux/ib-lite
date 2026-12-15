@@ -11,6 +11,7 @@ import '../i18n.dart';
 import '../parental.dart';
 import '../input_mode.dart';
 import '../start_poster.dart';
+import '../country.dart';
 import '../search_pad.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -1399,6 +1400,7 @@ class _BrowseScreenState extends State<BrowseScreen> with WidgetsBindingObserver
         return _CategoryRow(
           key: ValueKey<String>('cat:${cat.id}'),
           icon: moving ? Icons.swap_vert_rounded : (locked ? Icons.lock_rounded : null),
+          flag: Store.categoryCountry(widget.kind, cat.id),
           name: cat.name,
           selected: _selected == cat.id || moving,
           moving: moving,
@@ -1491,10 +1493,12 @@ class _CategoryRow extends StatelessWidget {
     this.onLongPressEnd,
     this.moving = false,
     this.icon,
+    this.flag,
     this.autofocus = false,
   });
 
   final String name;
+  final String? flag;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onFocus;
@@ -1526,6 +1530,9 @@ class _CategoryRow extends StatelessWidget {
             children: [
               if (icon != null) ...[
                 Icon(icon, size: 17, color: C.accent),
+                const SizedBox(width: 8),
+              ] else if (flag != null) ...[
+                CountryFlag(flag!, size: 15),
                 const SizedBox(width: 8),
               ],
               Expanded(
@@ -1585,6 +1592,10 @@ class _ChannelTile extends StatelessWidget {
             ),
             SizedBox(width: 40, height: 40, child: NetImage(item.icon, cacheWidth: 96)),
             const SizedBox(width: 10),
+            if (Store.channelCountry(item) case final code?) ...[
+              CountryFlag(code, size: 14),
+              const SizedBox(width: 7),
+            ],
             Expanded(
               child: Text(
                 item.name,

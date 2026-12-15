@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../backend.dart';
 import '../config.dart';
+import '../country.dart';
 import '../privacy.dart';
 import '../engine.dart';
 import '../enhance.dart';
@@ -26,7 +27,7 @@ import '../xtream.dart';
 import 'home.dart' show wallpaperAsset;
 import 'profiles.dart';
 
-enum _Section { network, vpn, vod, live, subtitles, parental, profiles, wallpaper, theme, categories, streaming, cache, language, info }
+enum _Section { network, vpn, vod, live, subtitles, parental, profiles, wallpaper, theme, country, categories, streaming, cache, language, info }
 
 /// The Google Play build has no VPN section.
 // The Google Play build has no VPN and no streaming-service boxes (a player for the customer's
@@ -47,6 +48,7 @@ const _titles = {
   _Section.profiles: 'Profiles',
   _Section.wallpaper: 'Main Wallpaper',
   _Section.theme: 'Theme',
+  _Section.country: 'My Country',
   _Section.categories: 'Manage Categories',
   _Section.streaming: 'Streaming Boxes',
   _Section.cache: 'Clear Cache',
@@ -64,6 +66,7 @@ const _icons = {
   _Section.profiles: Icons.people_alt_rounded,
   _Section.wallpaper: Icons.photo_library_rounded,
   _Section.theme: Icons.palette_rounded,
+  _Section.country: Icons.public_rounded,
   _Section.language: Icons.translate_rounded,
   _Section.categories: Icons.dashboard_customize_rounded,
   _Section.streaming: Icons.subscriptions_rounded,
@@ -82,6 +85,7 @@ const _colors = {
   _Section.profiles: Color(0xFF38BDF8),
   _Section.wallpaper: Color(0xFFD946EF),
   _Section.theme: Color(0xFFF472B6),
+  _Section.country: Color(0xFF10B981),
   _Section.language: Color(0xFF06B6D4),
   _Section.categories: Color(0xFF6366F1),
   _Section.streaming: Color(0xFFEF4444),
@@ -319,6 +323,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return _wallpapers();
       case _Section.theme:
         return _themes();
+      case _Section.country:
+        return _countries();
       case _Section.categories:
         return _categories();
       case _Section.streaming:
@@ -1056,6 +1062,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
           ],
         ),
+      ],
+    );
+  }
+
+  /// My Country: Live TV shows the channels of one country; movies and series stay worldwide.
+  Widget _countries() {
+    final chosen = Store.country;
+    final rows = <(String, String)>[('', 'All countries'), for (final c in kCountries) (c.code, c.name)];
+    Widget row(String code, String name) => Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: TvFocus(
+            autofocus: chosen == code,
+            selected: chosen == code,
+            radius: 12,
+            color: C.panel,
+            onTap: () => setState(() => Store.setCountry(code)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 44,
+                    child: code.isEmpty ? const Icon(Icons.public_rounded, size: 22, color: C.accent) : CountryFlag(code, size: 22),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                  if (chosen == code) const Icon(Icons.check_circle_rounded, color: Color(0xFF22C55E), size: 22),
+                ],
+              ),
+            ),
+          ),
+        );
+    return ListView(
+      children: [
+        const Text(
+          'Choose your country and Live TV shows the channels of that country only. Channels of other '
+          'countries are hidden. Movies and series stay from all over the world. Categories that do not '
+          'name a country (for example "Sports") stay too. Choose "All countries" to see everything.',
+          style: TextStyle(fontSize: 14, color: C.dim, height: 1.45),
+        ),
+        const SizedBox(height: 16),
+        for (final r in rows) row(r.$1, r.$2),
       ],
     );
   }

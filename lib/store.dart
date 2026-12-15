@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
+import 'country.dart';
 import 'xtream.dart';
 
 /// Small on-device storage: login, favourites, resume positions.
@@ -663,7 +664,41 @@ class Store {
   /// Categories left out of the app: switched off in Settings › Manage categories, and in a Kids
   /// profile every category that is not for children.
   static bool isHidden(XKind kind, String id) =>
-      _catSet('hidden_cats').contains(_catKey(kind, id)) || (kidsMode && !kidsAllowed(kind, id));
+      _catSet('hidden_cats').contains(_catKey(kind, id)) || (kidsMode && !kidsAllowed(kind, id)) || _otherCountry(kind, id);
+
+  // ---- my country (Settings › My Country) ----
+  // Live channels of the chosen country only: a live category that names another country ("PK |
+  // News" while the UK is chosen) is left out. Categories that name no country, and all movies and
+  // series, stay. Nothing chosen: everything shows.
+
+  /// ISO code of the chosen country ("GB"), '' for all countries.
+  static String get country => _p.getString('my_country') ?? '';
+  static void setCountry(String code) {
+    if (code.isEmpty) {
+      _p.remove('my_country');
+    } else {
+      _p.setString('my_country', code);
+    }
+  }
+
+  static Map<String, String> _liveCountry = const {};
+
+  /// The country a live category names (null when its name does not say).
+  static String? categoryCountry(XKind kind, String id) => kind == XKind.live ? _liveCountry[id] : null;
+
+  static bool _otherCountry(XKind kind, String id) {
+    if (kind != XKind.live) return false;
+    final mine = country;
+    if (mine.isEmpty) return false;
+    final c = _liveCountry[id];
+    return c != null && c != mine;
+  }
+
+  /// A channel's country: its category's, else a tag in its own name ("UK: BBC One").
+  static String? channelCountry(XItem item) {
+    if (item.kind != XKind.live) return null;
+    return _liveCountry[item.categoryId] ?? countryTag(item.name);
+  }
 
   /// Only the customer's own choice in Settings › Manage categories (no Kids profile rule).
   static bool isHiddenSetting(XKind kind, String id) => _catSet('hidden_cats').contains(_catKey(kind, id));
@@ -729,6 +764,14 @@ class Store {
 
   /// Called whenever a category list arrives: the categories for children are noted by name.
   static void noteCategories(XKind kind, List<XCategory> cats) {
+    if (kind == XKind.live) {
+      final m = <String, String>{};
+      for (final c in cats) {
+        final code = countryOfCategory(c.name);
+        if (code != null) m[c.id] = code;
+      }
+      _liveCountry = m;
+    }
     final prefix = '${kind.name}|';
     final before = _catSet('kids_auto');
     final after = before.where((k) => !k.startsWith(prefix)).toSet()
@@ -748,7 +791,17 @@ class Store {
   static bool allowed(XItem item) =>
       !isHidden(item.kind, item.categoryId) &&
       (parentalUnlocked || !isLocked(item.kind, item.categoryId)) &&
-      !isItemHidden(item);
+      !isItemHidden(item) &&
+      !_otherCountryChannel(item);
+
+  /// A channel whose own name tags another country, in a category that names none.
+  static bool _otherCountryChannel(XItem item) {
+    if (item.kind != XKind.live) return false;
+    final mine = country;
+    if (mine.isEmpty || _liveCountry.containsKey(item.categoryId)) return false;
+    final c = countryTag(item.name);
+    return c != null && c != mine;
+  }
 
   /// Streaming service boxes on the home screen (Settings › Streaming Boxes), off until switched on.
   static bool streamingOn(String id) => _p.getBool('stream_box_$id') ?? false;
