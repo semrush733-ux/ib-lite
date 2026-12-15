@@ -91,6 +91,8 @@ class MainActivity : FlutterActivity() {
         @Suppress("DEPRECATION")
         val display = windowManager.defaultDisplay ?: return 0.0
         val current = display.mode
+        // A 4K screen: another mode there can make the TV (Fire TV) jump into HDR and blank for seconds. Stay put.
+        if (current.physicalWidth >= 3000 || current.physicalHeight >= 2000) return 0.0
         fun fits(rate: Float): Boolean {
             val k = Math.round(rate / fps)
             if (k < 1) return false
