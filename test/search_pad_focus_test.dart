@@ -28,6 +28,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
+    Finder focused() => find.descendant(of: find.byElementPredicate((e) => e == FocusManager.instance.primaryFocus!.context), matching: find.byType(Text));
+    // a  down  g  down  m  down  s  down  y  down  5
+    for (final want in ['g', 'm', 's', 'y', '5']) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.descendant(of: find.byElementPredicate((e) => e == FocusManager.instance.primaryFocus!.context), matching: find.text(want)), findsOneWidget, reason: 'down should reach $want');
+    }
+    expect(focused().evaluate().length, 1);
+
     // After every arrow press the focus sits on one key (or button), never on the whole screen.
     for (final k in [
       LogicalKeyboardKey.arrowDown,

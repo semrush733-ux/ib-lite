@@ -163,9 +163,14 @@ class _SearchPadState extends State<_SearchPad> {
   List<XItem> _found = const [];
   Timer? _debounce;
 
+  // One focus node per key: 0-35 letters and digits, 36 space, 37 Clear, 38 Delete, 39 Speak.
+  final List<FocusNode> _nodes = List.generate(40, (i) => FocusNode(debugLabel: 'key$i'));
+  int _col = 0;
+
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_typed);
     final f = widget.items;
     if (f == null) {
       _loading = false;
@@ -197,6 +202,10 @@ class _SearchPadState extends State<_SearchPad> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_typed);
+    for (final n in _nodes) {
+      n.dispose();
+    }
     _debounce?.cancel();
     _field.dispose();
     super.dispose();
@@ -221,19 +230,60 @@ class _SearchPadState extends State<_SearchPad> {
     if (heard.isNotEmpty && mounted) _done(voiceQuery(heard.first));
   }
 
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
-    if (!InputMode.remote) return KeyEventResult.ignored;
+  /// A real keyboard types straight into the box (no focus needed).
+  bool _typed(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
+    if (!mounted || !InputMode.remote || ModalRoute.of(context)?.isCurrent != true) return false;
     if (event.logicalKey == LogicalKeyboardKey.backspace) {
       _delete();
-      return KeyEventResult.handled;
+      return true;
     }
     final ch = event.character;
     if (ch != null && ch.length == 1 && RegExp(r'[A-Za-z0-9 ]').hasMatch(ch)) {
       _add(ch.toLowerCase());
-      return KeyEventResult.handled;
+      return true;
     }
-    return KeyEventResult.ignored;
+    return false;
+  }
+
+  /// The arrows move over the keys by plain grid arithmetic, so the highlight can never get lost.
+  /// At the edges the screen's own focus search takes over (towards the suggestions).
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final k = event.logicalKey;
+    final left = k == LogicalKeyboardKey.arrowLeft;
+    final right = k == LogicalKeyboardKey.arrowRight;
+    final up = k == LogicalKeyboardKey.arrowUp;
+    final down = k == LogicalKeyboardKey.arrowDown;
+    if (!left && !right && !up && !down) return KeyEventResult.ignored;
+    final cur = _nodes.indexWhere((n) => n.hasPrimaryFocus);
+    if (cur < 0) return KeyEventResult.ignored;
+    final lastAction = Voice.canListen ? 39 : 38;
+    int? to;
+    if (cur < 36) {
+      final r = cur ~/ 6, c = cur % 6;
+      if (left && c > 0) to = cur - 1;
+      if (right && c < 5) to = cur + 1;
+      if (up && r > 0) to = cur - 6;
+      if (down) {
+        if (r < 5) {
+          to = cur + 6;
+        } else {
+          _col = c;
+          to = 36;
+        }
+      }
+    } else if (cur == 36) {
+      if (up) to = 30 + _col;
+      if (down) to = _col < 3 ? 37 : 38;
+    } else {
+      if (left && cur > 37) to = cur - 1;
+      if (right && cur < lastAction) to = cur + 1;
+      if (up) to = 36;
+    }
+    if (to == null) return KeyEventResult.ignored;
+    _nodes[to].requestFocus();
+    return KeyEventResult.handled;
   }
 
   @override
@@ -327,8 +377,9 @@ class _SearchPadState extends State<_SearchPad> {
   static const _letters = 'abcdefghijklmnopqrstuvwxyz1234567890';
 
   Widget _keys() {
-    Widget key(String label, VoidCallback onTap, {bool first = false}) => TvFocus(
-          autofocus: first,
+    Widget key(int n, String label, VoidCallback onTap) => TvFocus(
+          focusNode: _nodes[n],
+          autofocus: n == 0,
           radius: 8,
           onTap: onTap,
           child: Center(child: Text(label, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
@@ -342,7 +393,7 @@ class _SearchPadState extends State<_SearchPad> {
               padding: const EdgeInsets.all(3),
               child: SizedBox(
                 height: 48,
-                child: key(_letters[r * 6 + c], () => _add(_letters[r * 6 + c]), first: r == 0 && c == 0),
+                child: key(r * 6 + c, _letters[r * 6 + c], () => _add(_letters[r * 6 + c])),
               ),
             ),
           ),
@@ -357,6 +408,7 @@ class _SearchPadState extends State<_SearchPad> {
             height: 46,
             width: double.infinity,
             child: TvFocus(
+              focusNode: _nodes[36],
               radius: 8,
               onTap: () => _add(' '),
               child: const Center(child: Icon(Icons.space_bar_rounded, size: 28)),
@@ -366,12 +418,12 @@ class _SearchPadState extends State<_SearchPad> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: _action(Icons.delete_outline_rounded, 'Clear', () => _set(''))),
+            Expanded(child: _action(37, Icons.delete_outline_rounded, 'Clear', () => _set(''))),
             const SizedBox(width: 10),
-            Expanded(child: _action(Icons.backspace_outlined, 'Delete', _delete)),
+            Expanded(child: _action(38, Icons.backspace_outlined, 'Delete', _delete)),
             if (Voice.canListen) ...[
               const SizedBox(width: 10),
-              Expanded(child: _action(Icons.mic_rounded, 'Speak', _speak)),
+              Expanded(child: _action(39, Icons.mic_rounded, 'Speak', _speak)),
             ],
           ],
         ),
@@ -379,7 +431,8 @@ class _SearchPadState extends State<_SearchPad> {
     );
   }
 
-  Widget _action(IconData icon, String label, VoidCallback onTap) => TvFocus(
+  Widget _action(int n, IconData icon, String label, VoidCallback onTap) => TvFocus(
+        focusNode: _nodes[n],
         radius: 26,
         onTap: onTap,
         child: Padding(
