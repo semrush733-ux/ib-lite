@@ -2376,6 +2376,8 @@ class _CountryPageState extends State<CountryPage> {
     super.dispose();
   }
 
+  String _nice(Object e) => '$e'.contains('old Lite Player plugin') ? 'Install the Lite Notices plugin 1.2.0 on the website first.' : '$e';
+
   bool get _macOk => _mac.text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length >= 6;
 
   Future<void> _lookup() async {
