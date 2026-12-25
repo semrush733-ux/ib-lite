@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -30,7 +31,9 @@ class Store {
 
   static Future<void> init() async {
     _p = await SharedPreferences.getInstance();
-    await _detectFireTv();
+    // Not awaited: the answer comes in milliseconds, long before a video opens, and a missing
+    // platform channel (tests) must never hold the start back.
+    unawaited(_detectFireTv());
     _hidItems = null;
     _fav.clear();
     _recent.clear();
