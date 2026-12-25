@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
@@ -12,8 +14,23 @@ class Store {
   static final Map<XKind, List<XItem>> _fav = {};
   static Map<String, int>? _resume;
 
+  /// True on Amazon Fire TV / Fire Stick. Some of them show red and blue swapped (blue faces)
+  /// in the direct picture mode, so they start in the standard mode instead.
+  static bool isFireTv = false;
+
+  static Future<void> _detectFireTv() async {
+    isFireTv = false;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final m = await const MethodChannel('b1g/device').invokeMethod<Map<dynamic, dynamic>>('deviceInfo');
+      final maker = '${m?['manufacturer'] ?? ''}'.toLowerCase();
+      isFireTv = maker.contains('amazon') || '${m?['fireOs'] ?? ''}'.isNotEmpty;
+    } catch (_) {}
+  }
+
   static Future<void> init() async {
     _p = await SharedPreferences.getInstance();
+    await _detectFireTv();
     _hidItems = null;
     _fav.clear();
     _recent.clear();
@@ -544,7 +561,9 @@ class Store {
     if (v == 'direct' || v == 'gpu') return v;
     // Direct by default: lightest for TV hardware and avoids slow/out-of-sync
     // video on big screens. Emulator test builds keep the standard mode.
-    return kNoAutoDirect ? 'gpu' : 'direct';
+    // Fire TV: standard first (direct can swap red and blue there). If the standard mode cannot
+    // show a picture the player still switches to direct by itself.
+    return (kNoAutoDirect || isFireTv) ? 'gpu' : 'direct';
   }
   static void setVideoMode(String mode) => _p.setString('video_mode', mode);
 
