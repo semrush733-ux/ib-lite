@@ -106,6 +106,12 @@ jobs:
             printf "\n// ---- Google Play: no VPN, so no WireGuard native code ----\nandroid { packagingOptions { jniLibs { excludes += ['**/libwg-go.so', '**/libwg-quick.so', '**/libwg.so'] } } }\n" >> android/app/build.gradle
           fi
 
+      - name: Add Google Play Billing (this build only)
+        run: |
+          # Every other build keeps the empty stub lib/play_billing.dart, so it carries no billing code.
+          cp play_extra/play_billing.dart lib/play_billing.dart
+          flutter pub add in_app_purchase
+
       - name: Get packages
         run: flutter pub get
 

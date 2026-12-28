@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../backend.dart';
 import '../config.dart';
+import '../play_billing.dart';
 import '../start.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -283,6 +284,12 @@ class _ActivationScreenState extends State<ActivationScreen> {
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                       ),
                     ],
+                    if (kPlay && !suspended && Backend.playBilling) ...[
+                      const SizedBox(height: 18),
+                      _PlayOffers(onDone: () {
+                        if (mounted && Backend.allowed) _unlock();
+                      }),
+                    ],
                     const SizedBox(height: 24),
                     const DeviceCard(showPairing: false, showQr: !kPlay),
                   ],
@@ -528,4 +535,72 @@ Future<void> showDeviceDialog(BuildContext context) {
       ),
     ),
   );
+}
+
+
+/// Google Play build only, and only when the website says it can check Play purchases: 1 Year and
+/// Lifetime with the prices Google shows. The payment itself happens in Google's own window.
+class _PlayOffers extends StatefulWidget {
+  const _PlayOffers({required this.onDone});
+  final VoidCallback onDone;
+
+  @override
+  State<_PlayOffers> createState() => _PlayOffersState();
+}
+
+class _PlayOffersState extends State<_PlayOffers> {
+  @override
+  void initState() {
+    super.initState();
+    PlayBilling.start();
+    PlayBilling.message.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    PlayBilling.message.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (Backend.allowed) widget.onDone();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<List<PlayOffer>>(
+      valueListenable: PlayBilling.offers,
+      builder: (context, offers, _) {
+        if (offers.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final o in offers) ...[
+              TvFocus(
+                color: C.accent,
+                focusBorder: Colors.white,
+                onTap: () => PlayBilling.buy(o.id),
+                child: SizedBox(
+                  height: 46,
+                  child: Center(
+                    child: Text(
+                      '${o.lifetime ? 'Lifetime' : '1 Year'}   ${o.price}',
+                      style: const TextStyle(color: C.onAccent, fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            ValueListenableBuilder<String>(
+              valueListenable: PlayBilling.message,
+              builder: (context, m, _) => m.isEmpty
+                  ? const SizedBox.shrink()
+                  : Text(m, style: const TextStyle(fontSize: 13.5, color: C.dim)),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

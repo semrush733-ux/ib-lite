@@ -14,6 +14,7 @@ import 'remote_brand.dart';
 import 'store.dart' show Store;
 import 'theme.dart' show log;
 import 'tmdb.dart' show Tmdb;
+import 'play_billing.dart';
 
 /// Address of the B1G website backend (WordPress plugin "B1G App Platform").
 /// Override at build time with --dart-define=B1G_API_BASE=https://yoursite.com/wp-json/b1g/v1
@@ -303,6 +304,10 @@ class Backend {
   static String priceCurrency = '';
   static bool get hasPrices => priceYear.isNotEmpty && priceLife.isNotEmpty;
 
+  /// Switched on by the website (Admin side) once it can check Google Play purchases. Until then
+  /// the Google Play build offers no purchase at all.
+  static bool playBilling = false;
+
   static Future<void> init() async {
     _p = await SharedPreferences.getInstance();
     // A moved website is only followed for a build made for the same default address.
@@ -528,6 +533,9 @@ class Backend {
         await _p?.setString('b1g_price_year', priceYear);
         await _p?.setString('b1g_price_life', priceLife);
         await _p?.setString('b1g_price_cur', priceCurrency);
+        final pb = '${pr['play_billing'] ?? ''}'.toLowerCase();
+        playBilling = pb == '1' || pb == 'true';
+        if (kPlay && playBilling) unawaited(PlayBilling.start());
       }
       if (kPlay) {
         update = null; // Google Play updates the app itself
@@ -709,6 +717,28 @@ class Backend {
       log('backend status: ${e.message}');
     } catch (e) {
       log('backend status failed: ${e.runtimeType}');
+    }
+  }
+
+  /// Sends a Google Play purchase to the website, which checks it with Google and switches the
+  /// licence on. Returns null on success, or an error message (the purchase then stays open).
+  static Future<String?> playVerify(String productId, String token) async {
+    if (!registered && !await ensureRegistered()) {
+      return 'No connection to the activation server. Please check the internet and try again.';
+    }
+    try {
+      final data = await _post('/device/play-purchase', {
+        'device_id': deviceId,
+        'pairing_code': pairingCode,
+        'product_id': productId,
+        'purchase_token': token,
+      });
+      await _storeStatus(data['device']);
+      return null;
+    } on BackendException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'No connection. Please check the internet and try again.';
     }
   }
 

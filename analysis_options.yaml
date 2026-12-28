@@ -2,3 +2,4 @@
 analyzer:
   exclude:
     - admin_app/**
+    - play_extra/**
