@@ -337,6 +337,13 @@ class Api {
     return '${j['message']}';
   }
 
+  /// Makes an activation code the client types into the TV app (needs the website's code route).
+  static Future<Map<String, dynamic>> createCode(String plan) async {
+    final j = await _call('/panel/codes/create', body: {'plan': plan});
+    if (j['profile'] is Map) profile = Profile(j['profile'] as Map<String, dynamic>);
+    return j;
+  }
+
   static Future<String> activate(String mac, String plan) async {
     final j = await _call('/panel/activate', body: {'device_id': mac, 'plan': plan});
     if (j['profile'] is Map) profile = Profile(j['profile'] as Map<String, dynamic>);

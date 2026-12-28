@@ -1105,6 +1105,8 @@ class MorePage extends StatelessWidget {
             await Api.backToMine();
             onSwitched();
           }, color: _amber),
+        tile(Icons.verified_rounded, 'Activate a device', 'Type the MAC address, choose 1 Year or Lifetime', () => go(const ActivateDevicePage()), color: _green),
+        tile(Icons.password_rounded, 'Create a code', 'A code the client types into the app to activate itself', () => go(const CreateCodePage()), color: const Color(0xFFB37BFF)),
         tile(Icons.install_mobile_rounded, 'App downloads', 'Downloader code and links for every app', () => go(const DownloadsPage()), color: const Color(0xFF1E88FF)),
         tile(Icons.campaign_rounded, 'Send a message', 'To one TV, chosen TVs or all of them', () => go(const NotifyPage())),
         tile(Icons.public_rounded, 'Set a TV\'s country', 'Type a MAC, pick a country: the TV then shows only that country\'s channels', () => go(const CountryPage()), color: const Color(0xFF10B981)),
@@ -2698,6 +2700,198 @@ class _CountryPageState extends State<CountryPage> {
             icon: const Icon(Icons.public_off_rounded),
             label: const Text('Remove (show all countries)'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+
+// ------------------------------------------------------------------ activate a device / create a code
+
+/// Super admin, admin, reseller and sub-reseller: add a MAC address, choose the plan, done.
+/// A reseller pays with credits (1 year = 1, lifetime = 2); the super admin does not.
+class ActivateDevicePage extends StatefulWidget {
+  const ActivateDevicePage({super.key});
+
+  @override
+  State<ActivateDevicePage> createState() => _ActivateDevicePageState();
+}
+
+class _ActivateDevicePageState extends State<ActivateDevicePage> {
+  final _mac = TextEditingController();
+  String _plan = 'year';
+  bool _busy = false;
+  String _done = '';
+
+  @override
+  void dispose() {
+    _mac.dispose();
+    super.dispose();
+  }
+
+  bool get _macOk => _mac.text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length >= 6;
+
+  Future<void> _activate() async {
+    if (!_macOk || _busy) return;
+    final p = Api.profile;
+    final cost = p != null && !p.isSuper ? (_plan == 'year' ? ' It costs 1 credit.' : ' It costs 2 credits.') : '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Activate this device?'),
+        content: Text('${_mac.text.trim()}\n${_plan == 'year' ? '1 Year' : 'Lifetime'}.$cost'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Activate')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _done = '';
+    });
+    try {
+      final msg = await Api.activate(_mac.text.trim(), _plan);
+      if (!mounted) return;
+      setState(() => _done = msg);
+      toast(context, msg);
+    } catch (e) {
+      if (mounted) toast(context, '$e', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Api.profile;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Activate a device')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          TextField(
+            controller: _mac,
+            autocorrect: false,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'Add the MAC address', prefixIcon: Icon(Icons.tv_rounded)),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 6),
+          const Text('The MAC address is on the welcome screen of the app and under Settings.',
+              style: TextStyle(color: _muted, fontSize: 12.5)),
+          const SizedBox(height: 18),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'year', label: Text('1 Year')),
+              ButtonSegment(value: 'lifetime', label: Text('Lifetime')),
+            ],
+            selected: {_plan},
+            onSelectionChanged: (s) => setState(() => _plan = s.first),
+          ),
+          if (p != null && !p.isSuper) ...[
+            const SizedBox(height: 8),
+            Text('1 credit = 1 year, 2 = lifetime. You have ${p.credits ?? 0}.', style: const TextStyle(color: _muted, fontSize: 12.5)),
+          ],
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: _busy || !_macOk ? null : _activate,
+            icon: _busy
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.verified_rounded),
+            label: const Text('Activate'),
+          ),
+          if (_done.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(_done, style: const TextStyle(color: _green, fontWeight: FontWeight.w600)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Makes an activation code the client types into the app (Activate this device > Activation code).
+class CreateCodePage extends StatefulWidget {
+  const CreateCodePage({super.key});
+
+  @override
+  State<CreateCodePage> createState() => _CreateCodePageState();
+}
+
+class _CreateCodePageState extends State<CreateCodePage> {
+  String _plan = 'year';
+  bool _busy = false;
+  final _codes = <(String, String)>[]; // (plan label, code), newest first
+
+  String _nice(Object e) {
+    final t = '$e';
+    return t.contains('404') || t.contains('rest_no_route') || t.contains('No route')
+        ? 'The website does not have the code route yet. Add it to the Lite Player plugin first.'
+        : t;
+  }
+
+  Future<void> _create() async {
+    setState(() => _busy = true);
+    try {
+      final j = await Api.createCode(_plan);
+      final code = '${j['code'] ?? ''}';
+      if (!mounted) return;
+      if (code.isEmpty) {
+        toast(context, '${j['message'] ?? 'No code came back.'}', error: true);
+      } else {
+        setState(() => _codes.insert(0, (_plan == 'year' ? '1 Year' : 'Lifetime', code)));
+        toast(context, '${j['message'] ?? 'Code created.'}');
+      }
+    } catch (e) {
+      if (mounted) toast(context, _nice(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Api.profile;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Create a code')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Give the client this code. In the app they open Activate this device, type it under Activation code and the app activates itself.',
+              style: TextStyle(color: _muted, fontSize: 13)),
+          const SizedBox(height: 16),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'year', label: Text('1 Year')),
+              ButtonSegment(value: 'lifetime', label: Text('Lifetime')),
+            ],
+            selected: {_plan},
+            onSelectionChanged: (s) => setState(() => _plan = s.first),
+          ),
+          if (p != null && !p.isSuper) ...[
+            const SizedBox(height: 8),
+            Text('A code uses credits when you create it: 1 for a year, 2 for lifetime. You have ${p.credits ?? 0}.',
+                style: const TextStyle(color: _muted, fontSize: 12.5)),
+          ],
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _busy ? null : _create,
+            icon: _busy
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.password_rounded),
+            label: const Text('Create code'),
+          ),
+          const SizedBox(height: 16),
+          for (final c in _codes) CopyRow(label: c.$1, value: c.$2, big: true),
+          if (_codes.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('Tap a code to copy it. Codes made here are lost when you leave this page, so send them now.',
+                  style: TextStyle(color: _muted, fontSize: 12.5)),
+            ),
         ],
       ),
     );
