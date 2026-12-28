@@ -276,6 +276,13 @@ class _ActivationScreenState extends State<ActivationScreen> {
                               : 'Activate once and keep watching — no monthly fees.',
                       style: const TextStyle(fontSize: 15, color: C.dim),
                     ),
+                    if (!suspended && !kPlay && Backend.hasPrices) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        '1 Year ${Backend.priceCurrency}${Backend.priceYear}   ·   Lifetime ${Backend.priceCurrency}${Backend.priceLife}',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     const DeviceCard(showPairing: false, showQr: !kPlay),
                   ],

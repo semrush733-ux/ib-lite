@@ -296,6 +296,13 @@ class Backend {
   static int licDaysLeft = 0;
   static DateTime? licChecked;
 
+  /// Prices set in the Admin Panel, shown when the trial ends (not in the Google Play build,
+  /// where Google shows its own prices).
+  static String priceYear = '';
+  static String priceLife = '';
+  static String priceCurrency = '';
+  static bool get hasPrices => priceYear.isNotEmpty && priceLife.isNotEmpty;
+
   static Future<void> init() async {
     _p = await SharedPreferences.getInstance();
     // A moved website is only followed for a build made for the same default address.
@@ -316,6 +323,9 @@ class Backend {
     licChecked = ms > 0 ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
     serverUrl = _p!.getString('b1g_server_url') ?? '';
     serverName = _p!.getString('b1g_server_name') ?? '';
+    priceYear = _p!.getString('b1g_price_year') ?? '';
+    priceLife = _p!.getString('b1g_price_life') ?? '';
+    priceCurrency = _p!.getString('b1g_price_cur') ?? '';
     try {
       final f = jsonDecode(_p!.getString('b1g_features') ?? '{}');
       if (f is Map) features = {for (final e in f.entries) e.key.toString(): e.value == true};
@@ -509,6 +519,16 @@ class Backend {
       }
       // Logo and start screen set on the website (downloaded in the background).
       if (c is Map) unawaited(RemoteBrand.apply(c['brand']));
+      // Prices from the Admin Panel (an older website without them changes nothing).
+      final pr = c is Map ? c['pricing'] : null;
+      if (pr is Map) {
+        priceYear = (pr['price_year'] ?? '').toString().trim();
+        priceLife = (pr['price_lifetime'] ?? '').toString().trim();
+        priceCurrency = (pr['currency'] ?? '').toString().trim();
+        await _p?.setString('b1g_price_year', priceYear);
+        await _p?.setString('b1g_price_life', priceLife);
+        await _p?.setString('b1g_price_cur', priceCurrency);
+      }
       if (kPlay) {
         update = null; // Google Play updates the app itself
       } else if (_ios) {
