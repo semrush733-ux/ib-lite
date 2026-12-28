@@ -184,6 +184,10 @@ class DashboardPageState extends State<DashboardPage> {
           Text(p?.isSuper == true ? 'Every TV on your website' : 'Your clients and your team\'s',
               style: const TextStyle(color: _muted)),
           const SizedBox(height: 14),
+          if (_d?['installs'] is Map) ...[
+            _InstallsCard(data: Map<String, dynamic>.from(_d!['installs'] as Map)),
+            const SizedBox(height: 14),
+          ],
           DownloaderCard(key: _dlKey),
           const SizedBox(height: 14),
           if (_error != null) Text(_error!, style: const TextStyle(color: Color(0xFFFF8A90))),
@@ -282,6 +286,203 @@ class DashboardPageState extends State<DashboardPage> {
           Text(label, style: const TextStyle(color: _muted, fontSize: 12.5)),
         ],
       );
+}
+
+// ---------------------------------------------------------------------------- new installs card
+
+/// New installs per day: today against yesterday, 7 and 30 days, a 30-day bar chart (tap a bar
+/// for its day), and where they came from (platform, country). A TV counts on the day it first
+/// registers with the website, whichever store or link it was installed from.
+class _InstallsCard extends StatefulWidget {
+  const _InstallsCard({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  State<_InstallsCard> createState() => _InstallsCardState();
+}
+
+class _InstallsCardState extends State<_InstallsCard> {
+  int? _picked; // index of the bar the person tapped
+
+  static String _platform(String k) {
+    switch (k) {
+      case 'android-tv':
+        return 'Android / Fire TV';
+      case 'windows':
+        return 'Windows';
+      case 'ios':
+        return 'iPhone / iPad';
+      case 'samsung-tv':
+        return 'Samsung TV';
+      case 'webos':
+      case 'lg-webos':
+        return 'LG TV';
+      case 'web':
+        return 'Web';
+      case 'macos':
+        return 'Mac';
+      case 'linux':
+        return 'Linux';
+      default:
+        return k == 'other' ? 'Other' : k;
+    }
+  }
+
+  static int _int(dynamic v) => (v as num?)?.toInt() ?? 0;
+
+  Map<String, int> _counts(dynamic v) {
+    final out = <String, int>{};
+    if (v is Map) v.forEach((k, n) => out['$k'] = _int(n));
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.data;
+    final today = _int(d['today']);
+    final yesterday = _int(d['yesterday']);
+    final days = [
+      for (final e in (d['days'] as List? ?? const []))
+        (day: '${(e as Map)['day']}', n: _int(e['n'])),
+    ];
+    final platTodayMap = _counts(d['platform_today']);
+    final platMonth = _counts(d['platform_month']).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final countries = _counts(d['countries']).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final diff = today - yesterday;
+    final up = diff >= 0;
+    final picked = (_picked != null && _picked! < days.length) ? days[_picked!] : null;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _green.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.download_done_rounded, color: _green, size: 20),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('New installs', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: (up ? _green : const Color(0xFFFF7B81)).withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                diff == 0 ? 'same as yesterday' : '${up ? '+' : ''}$diff vs yesterday',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: up ? _green : const Color(0xFFFF7B81)),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('$today', style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900, height: 1)),
+            const SizedBox(width: 8),
+            const Padding(padding: EdgeInsets.only(bottom: 6), child: Text('today', style: TextStyle(color: _muted, fontSize: 15))),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: _mini('Yesterday', '$yesterday')),
+            Expanded(child: _mini('Last 7 days', '${_int(d['week'])}')),
+            Expanded(child: _mini('Last 30 days', '${_int(d['month'])}')),
+          ]),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 92,
+            child: LayoutBuilder(
+              builder: (context, box) => GestureDetector(
+                onTapDown: (t) {
+                  if (days.isEmpty) return;
+                  final i = (t.localPosition.dx / (box.maxWidth / days.length)).floor().clamp(0, days.length - 1);
+                  setState(() => _picked = _picked == i ? null : i);
+                },
+                child: CustomPaint(size: Size(box.maxWidth, 92), painter: _BarsPainter([for (final e in days) e.n], _picked)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            picked != null ? '${picked.day}: ${picked.n} new installs' : 'Last 30 days · tap a bar to see its day',
+            style: const TextStyle(color: _muted, fontSize: 12.5),
+          ),
+          if (platMonth.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const Text('Where they came from', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final e in platMonth)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(color: _bgChip, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line)),
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(text: '${_platform(e.key)}  ', style: const TextStyle(color: _muted)),
+                    TextSpan(text: '${platTodayMap[e.key] ?? 0} today', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    TextSpan(text: ' · ${e.value} in 30 days', style: const TextStyle(color: _muted, fontSize: 12)),
+                  ])),
+                ),
+            ]),
+          ],
+          if (countries.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const Text('Top countries (30 days)', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            for (final e in countries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(children: [
+                  Expanded(child: Text('${flagOf(e.key)}  ${countryLabel(e.key)}')),
+                  Text('${e.value}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                ]),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _mini(String label, String value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          Text(label, style: const TextStyle(color: _muted, fontSize: 12)),
+        ],
+      );
+}
+
+const _bgChip = Color(0xFF241719);
+
+class _BarsPainter extends CustomPainter {
+  _BarsPainter(this.values, this.picked);
+  final List<int> values;
+  final int? picked;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+    final top = values.reduce((a, b) => a > b ? a : b);
+    final max = top < 1 ? 1 : top;
+    final slot = size.width / values.length;
+    final gap = slot * 0.22;
+    final base = Paint()..color = _green.withValues(alpha: 0.55);
+    final today = Paint()..color = _green;
+    final chosen = Paint()..color = _amber;
+    final empty = Paint()..color = _line;
+    for (var i = 0; i < values.length; i++) {
+      final v = values[i];
+      final h = v == 0 ? 3.0 : (v / max) * (size.height - 4) + 3;
+      final r = RRect.fromRectAndRadius(
+        Rect.fromLTWH(i * slot + gap / 2, size.height - h, slot - gap, h),
+        const Radius.circular(3),
+      );
+      canvas.drawRRect(r, i == picked ? chosen : v == 0 ? empty : (i == values.length - 1 ? today : base));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter old) => old.picked != picked || old.values != values;
 }
 
 /// Shown while the super admin looks at the app as another account.
