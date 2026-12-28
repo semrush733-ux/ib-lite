@@ -111,6 +111,11 @@ jobs:
           # Every other build keeps the empty stub lib/play_billing.dart, so it carries no billing code.
           cp play_extra/play_billing.dart lib/play_billing.dart
           flutter pub add in_app_purchase
+          # Google's billing plugin crashes the Android lint tool (not our code), and lint is only a
+          # style check: switch it off for this build.
+          f=android/build.gradle; [ -f android/build.gradle.kts ] && f=android/build.gradle.kts
+          printf '\ngradle.projectsEvaluated {\n    allprojects {\n        tasks.matching { it.name.startsWith("lint") }.configureEach { enabled = false }\n    }\n}\n' >> "$f"
+          tail -6 "$f"
 
       - name: Get packages
         run: flutter pub get
