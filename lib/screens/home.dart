@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
 
 import '../backend.dart';
+import '../backup_ui.dart';
 import '../sync.dart';
 import '../config.dart';
 import '../continue_watching.dart';
@@ -95,6 +96,9 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _maybeNotice();
       _expiryReminder();
+      if (!widget.demo) Timer(const Duration(seconds: 12), () {
+        if (mounted) maybeOfferBackup(context);
+      });
     });
     Backend.refreshSignal.addListener(_onRefreshSignal);
     if (_account == null) _refreshAccount();

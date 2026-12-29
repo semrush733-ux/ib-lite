@@ -314,6 +314,10 @@ class Store {
   }
 
   static bool get cloudSync => _p.getBool('cloud_sync') ?? true;
+
+  /// The one-time "back up your playlists?" question was shown.
+  static bool get backupOffered => _p.getBool('backup_offered') ?? false;
+  static Future<void> setBackupOffered() => _p.setBool('backup_offered', true);
   static void setCloudSync(bool v) => _p.setBool('cloud_sync', v);
   static bool get syncDirty => _p.getBool('sync_dirty') ?? false;
   static void setSyncDirty(bool v) => _p.setBool('sync_dirty', v);

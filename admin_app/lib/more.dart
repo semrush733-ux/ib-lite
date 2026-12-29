@@ -64,8 +64,9 @@ class TvDevice {
         lastSeen = '${j['last_seen'] ?? ''}',
         country = '${j['country'] ?? ''}',
         app = '${j['app'] ?? ''}',
+        wa = '${j['wa'] ?? ''}',
         playlists = [for (final p in (j['playlists'] as List? ?? const [])) TvPlaylist2(p as Map<String, dynamic>)];
-  final String id, mac, status, plan, ends, lastSeen, country, app;
+  final String id, mac, status, plan, ends, lastSeen, country, app, wa;
   final int daysLeft;
   final bool online;
   final List<TvPlaylist2> playlists;
@@ -190,6 +191,10 @@ class DashboardPageState extends State<DashboardPage> {
             _InstallsCard(data: Map<String, dynamic>.from(_d!['installs'] as Map)),
             const SizedBox(height: 14),
           ],
+          if (_d?['sales'] is Map) ...[
+            _SalesCard(data: Map<String, dynamic>.from(_d!['sales'] as Map)),
+            const SizedBox(height: 14),
+          ],
           DownloaderCard(key: _dlKey),
           const SizedBox(height: 14),
           if (_error != null) Text(_error!, style: const TextStyle(color: Color(0xFFFF8A90))),
@@ -288,6 +293,124 @@ class DashboardPageState extends State<DashboardPage> {
           Text(label, style: const TextStyle(color: _muted, fontSize: 12.5)),
         ],
       );
+}
+
+
+// ---------------------------------------------------------------------------- sales card (super admin)
+
+/// Sales of the last 30 days. Hidden until the owner taps it, so nobody sees the numbers over his
+/// shoulder; it closes again whenever the app is opened.
+class _SalesCard extends StatefulWidget {
+  const _SalesCard({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  State<_SalesCard> createState() => _SalesCardState();
+}
+
+class _SalesCardState extends State<_SalesCard> {
+  bool _open = false;
+  int? _picked;
+
+  static int _n(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final box = BoxDecoration(color: _bgChip, borderRadius: BorderRadius.circular(20), border: Border.all(color: _line));
+    if (!_open) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => setState(() => _open = true),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: box,
+          child: Row(children: const [
+            Icon(Icons.lock_outline_rounded, color: _muted, size: 20),
+            SizedBox(width: 10),
+            Expanded(child: Text('Sales (30 days)', style: TextStyle(fontWeight: FontWeight.w800))),
+            Text('Tap to show', style: TextStyle(color: _muted, fontSize: 12.5)),
+            SizedBox(width: 6),
+            Icon(Icons.visibility_outlined, color: _muted, size: 20),
+          ]),
+        ),
+      );
+    }
+    final d = widget.data;
+    final days = [for (final e in (d['days'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
+    final tot = Map<String, dynamic>.from((d['total'] as Map?) ?? const {});
+    final price = Map<String, dynamic>.from((d['price'] as Map?) ?? const {});
+    final counts = [for (final e in days) _n(e['year']) + _n(e['lifetime']) + _n(e['other'])];
+    final picked = _picked != null && _picked! < days.length ? days[_picked!] : null;
+    final today = counts.isEmpty ? 0 : counts.last;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: box,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.payments_outlined, color: _green, size: 20),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('Sales (30 days)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
+          IconButton(
+            tooltip: 'Hide',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => setState(() {
+              _open = false;
+              _picked = null;
+            }),
+            icon: const Icon(Icons.visibility_off_outlined, color: _muted),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${_n(tot['all'])}', style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900, height: 1)),
+          const SizedBox(width: 8),
+          const Padding(padding: EdgeInsets.only(bottom: 6), child: Text('activations', style: TextStyle(color: _muted, fontSize: 15))),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: _mini2('1 Year', '${_n(tot['year'])}')),
+          Expanded(child: _mini2('Lifetime', '${_n(tot['lifetime'])}')),
+          Expanded(child: _mini2('Today', '$today')),
+        ]),
+        if ((price['year'] ?? '').toString().isNotEmpty || (price['lifetime'] ?? '').toString().isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('Prices set on the website: 1 Year ${price['year']}  ·  Lifetime ${price['lifetime']}', style: const TextStyle(color: _muted, fontSize: 12)),
+        ],
+        if (d['backup'] is Map) ...[
+          const SizedBox(height: 8),
+          Text('Backup on: ${_n((d['backup'] as Map)['numbers'])} WhatsApp numbers (${_n((d['backup'] as Map)['devices'])} TVs)', style: const TextStyle(color: _muted, fontSize: 12)),
+        ],
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 92,
+          child: LayoutBuilder(
+            builder: (context, box) => GestureDetector(
+              onTapDown: (t) {
+                if (days.isEmpty) return;
+                final i = (t.localPosition.dx / (box.maxWidth / days.length)).floor().clamp(0, days.length - 1);
+                setState(() => _picked = _picked == i ? null : i);
+              },
+              child: CustomPaint(size: Size(box.maxWidth, 92), painter: _BarsPainter(counts, _picked)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          picked != null
+              ? '${picked['day']}: ${_n(picked['year'])} × 1 Year, ${_n(picked['lifetime'])} × Lifetime'
+              : 'Last 30 days · tap a bar to see its day',
+          style: const TextStyle(color: _muted, fontSize: 12.5),
+        ),
+        const SizedBox(height: 4),
+        const Text('A client counts on the day of its latest activation (code, admin or purchase).', style: TextStyle(color: _muted, fontSize: 11.5)),
+      ]),
+    );
+  }
+
+  Widget _mini2(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        Text(label, style: const TextStyle(color: _muted, fontSize: 12)),
+      ]);
 }
 
 // ---------------------------------------------------------------------------- new installs card
@@ -888,6 +1011,19 @@ class _DeviceSheetState extends State<DeviceSheet> {
               icon: const Icon(Icons.public_rounded),
               label: const Text('Set country (channels)'),
             ),
+            if (d.wa.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                const Icon(Icons.chat_rounded, color: _green, size: 18),
+                const SizedBox(width: 8),
+                Expanded(child: SelectableText('WhatsApp (verified): ${d.wa}', style: const TextStyle(fontSize: 13.5))),
+                TextButton.icon(
+                  onPressed: _busy ? null : () => _run(() => Panel.command('wa_remind', [d.id])),
+                  icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                  label: const Text('Send reminder'),
+                ),
+              ]),
+            ],
             const SizedBox(height: 8),
             Row(
               children: [

@@ -306,3 +306,34 @@ class _BackupDialogState extends State<_BackupDialog> {
     );
   }
 }
+
+/// Asks once (when the website has backup switched on and this device has no backup yet) whether
+/// the customer wants to back up the playlists. "Not now" is final: it is never asked again; the
+/// option stays in Settings.
+Future<void> maybeOfferBackup(BuildContext context) async {
+  if (Store.backupOffered || !Backend.configured) return;
+  try {
+    if (!Backend.registered && !await Backend.ensureRegistered()) return;
+    final d = await Backend.litePost('/backup/status', {'device_id': Backend.deviceId, 'pairing_code': Backend.pairingCode});
+    if (d['available'] != true || d['linked'] == true) return;
+  } catch (_) {
+    return; // try again next time
+  }
+  if (!context.mounted) return;
+  await Store.setBackupOffered();
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: C.panel,
+      title: Text(t('Back up your playlists?')),
+      content: Text(
+          t('Optional: link your WhatsApp number and your playlists are kept safe. Install the app again or use a new device and get them back with a code. We can also remind you before your licence ends.'),
+          style: const TextStyle(height: 1.4)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('Not now'))),
+        FilledButton(autofocus: true, onPressed: () => Navigator.pop(c, true), child: Text(t('Turn on backup'))),
+      ],
+    ),
+  );
+  if (yes == true && context.mounted) await showBackupDialog(context);
+}
