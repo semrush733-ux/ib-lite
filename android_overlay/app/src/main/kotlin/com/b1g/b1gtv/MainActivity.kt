@@ -13,9 +13,18 @@ import java.io.File
 import java.net.NetworkInterface
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterShellArgs
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    // Play vitals: the Impeller renderer crashed on 32-bit devices (many Fire sticks and low-end TV boxes).
+    // Only those use the older Skia renderer; 64-bit devices keep Impeller.
+    override fun getFlutterShellArgs(): FlutterShellArgs {
+        val args = super.getFlutterShellArgs()
+        if (!android.os.Process.is64Bit()) args.add("--enable-impeller=false")
+        return args
+    }
+
     // ExoPlayer engine: draws into a Flutter texture under the app's own player controls.
     private var exo: ExoEngine? = null
     private val net by lazy { NetHelper(this) }

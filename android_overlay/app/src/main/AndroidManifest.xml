@@ -73,11 +73,6 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Play Console crashes (libflutter.so: Impeller GLES / DisplayList, 32-bit ARM sticks and low-end
-             TVs): draw with the older, steadier Skia renderer instead of Impeller. -->
-        <meta-data
-            android:name="io.flutter.embedding.android.EnableImpeller"
-            android:value="false" />
         <!-- Fire TV: Alexa's commands reach the player at once (it keeps its own play / pause state). -->
         <meta-data
             android:name="com.amazon.voice.supports_background_media_session"
