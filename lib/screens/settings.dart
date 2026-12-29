@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/material.dart';
 
 import '../backend.dart';
+import '../backup_ui.dart';
 import '../config.dart';
 import '../country.dart';
 import '../privacy.dart';
@@ -1309,6 +1310,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: TextStyle(fontSize: 13.5, color: C.accent)),
           ),
         const SizedBox(height: 16),
+        // Optional backup of the playlists and WhatsApp reminders before the licence ends.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TvFocus(
+            radius: 12,
+            color: C.panel,
+            onTap: () => showBackupDialog(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_upload_rounded, color: C.accent),
+                  const SizedBox(width: 12),
+                  Text(t('Backup and reminders'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         // Something does not work: the app's recent log and this TV's details go to the support team.
         Align(
           alignment: Alignment.centerLeft,
