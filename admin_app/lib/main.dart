@@ -1149,8 +1149,8 @@ class _SettingsPageState extends State<SettingsPage> {
           decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
           child: SwitchListTile(
             secondary: const Icon(Icons.fingerprint_rounded, color: _red, size: 30),
-            title: const Text('Fingerprint lock', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('Ask for your fingerprint (or phone PIN) when the app opens', style: TextStyle(color: _muted, fontSize: 12.5)),
+            title: const Text('Fingerprint / Face lock', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('Ask for your fingerprint, Face ID or phone PIN when the app opens', style: TextStyle(color: _muted, fontSize: 12.5)),
             value: Api.lockOn,
             onChanged: (v) async {
               if (v) {
