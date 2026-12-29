@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'i18n.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
@@ -100,7 +101,7 @@ class UsersPageState extends State<UsersPage> {
             controller: _q,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => reload(),
-            decoration: const InputDecoration(hintText: 'Search username or email', prefixIcon: Icon(Icons.search)),
+            decoration: InputDecoration(hintText: L.t('Search username or email'), prefixIcon: Icon(Icons.search)),
           ),
           const SizedBox(height: 14),
           if (_error != null) Text(_error!, style: const TextStyle(color: Color(0xFFFF8A90))),
@@ -240,22 +241,22 @@ class _AddUserSheetState extends State<_AddUserSheet> {
               ],
             ),
             const SizedBox(height: 14),
-            TextField(controller: _user, decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person))),
+            TextField(controller: _user, decoration: InputDecoration(labelText: L.t('Username'), prefixIcon: Icon(Icons.person))),
             const SizedBox(height: 12),
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email (optional)', prefixIcon: Icon(Icons.email_outlined)),
+              decoration: InputDecoration(labelText: L.t('Email (optional)'), prefixIcon: Icon(Icons.email_outlined)),
             ),
             const SizedBox(height: 12),
-            TextField(controller: _pass, decoration: const InputDecoration(labelText: 'Password (6+)', prefixIcon: Icon(Icons.lock))),
+            TextField(controller: _pass, decoration: InputDecoration(labelText: L.t('Password (6+)'), prefixIcon: Icon(Icons.lock))),
             const SizedBox(height: 12),
             TextField(
               controller: _credits,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
-                labelText: 'Starting credits',
+                labelText: L.t('Starting credits'),
                 prefixIcon: const Icon(Icons.toll_rounded),
                 helperText: p?.isSuper == true ? 'Free for you as super admin.' : 'Taken from your ${p?.credits ?? 0} credits.',
               ),
@@ -382,8 +383,8 @@ class _UserSheetState extends State<_UserSheet> {
                       controller: _limit,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                          labelText: 'Max accounts it may create', hintText: 'empty = no limit', prefixIcon: Icon(Icons.group_add)),
+                      decoration: InputDecoration(
+                          labelText: L.t('Max accounts it may create'), hintText: L.t('empty = no limit'), prefixIcon: Icon(Icons.group_add)),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -405,7 +406,7 @@ class _UserSheetState extends State<_UserSheet> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: 'How many',
+                labelText: L.t('How many'),
                 prefixIcon: const Icon(Icons.toll_rounded),
                 helperText: p?.isSuper == true ? null : 'Given from your ${p?.credits ?? 0} credits; taken back ones return to you.',
               ),
@@ -431,7 +432,7 @@ class _UserSheetState extends State<_UserSheet> {
               ],
             ),
             const SizedBox(height: 20),
-            TextField(controller: _pass, decoration: const InputDecoration(labelText: 'New password (6+)', prefixIcon: Icon(Icons.lock_reset))),
+            TextField(controller: _pass, decoration: InputDecoration(labelText: L.t('New password (6+)'), prefixIcon: Icon(Icons.lock_reset))),
             const SizedBox(height: 10),
             OutlinedButton(
               onPressed: _busy ? null : () => _run(() => UsersApi.update(u.id, password: _pass.text)),

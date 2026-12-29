@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'i18n.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -16,6 +17,9 @@ const _muted = Color(0xFFB9A9AC);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.init();
+  final saved = Api.lang;
+  final phone = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  L.code.value = saved.isNotEmpty && L.supported(saved) ? saved : (L.supported(phone) ? phone : 'en');
   runApp(const AdminApp());
 }
 
@@ -51,7 +55,7 @@ class AdminApp extends StatelessWidget {
           ),
         ),
       ),
-      builder: (context, child) => AppLock(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => LangScope(child: AppLock(child: child ?? const SizedBox.shrink())),
       home: Api.signedIn ? const HomeShell() : const LoginScreen(),
     );
   }
@@ -293,7 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 2),
                   onSubmitted: (_) => _go(),
-                  decoration: const InputDecoration(counterText: '', hintText: '?', contentPadding: EdgeInsets.symmetric(vertical: 12)),
+                  decoration: InputDecoration(counterText: '', hintText: L.t('?'), contentPadding: EdgeInsets.symmetric(vertical: 12)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -328,20 +332,20 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       controller: _site,
                       keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(labelText: 'Website', hintText: 'yourplayer.com', prefixIcon: Icon(Icons.public)),
+                      decoration: InputDecoration(labelText: L.t('Website'), hintText: L.t('yourplayer.com'), prefixIcon: Icon(Icons.public)),
                     ),
                     const SizedBox(height: 14),
                   ],
                   TextField(
                     controller: _user,
-                    decoration: const InputDecoration(labelText: 'Username or email', prefixIcon: Icon(Icons.person)),
+                    decoration: InputDecoration(labelText: L.t('Username or email'), prefixIcon: Icon(Icons.person)),
                   ),
                   const SizedBox(height: 14),
                   TextField(
                     controller: _pass,
                     obscureText: true,
                     onSubmitted: (_) => _go(),
-                    decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock)),
+                    decoration: InputDecoration(labelText: L.t('Password'), prefixIcon: Icon(Icons.lock)),
                   ),
                   if (_cap != null) ...[
                     const SizedBox(height: 14),
@@ -522,7 +526,7 @@ class _ClientsPageState extends State<ClientsPage> {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => reload(),
             decoration: InputDecoration(
-              hintText: 'Search name, username or MAC',
+              hintText: L.t('Search name, username or MAC'),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(icon: const Icon(Icons.close), onPressed: () {
                 _q.clear();
@@ -663,7 +667,7 @@ class _ClientSheetState extends State<ClientSheet> {
             Text('MAC ${c.deviceId}  ·  ${c.status}${c.plan == 'lifetime' ? ' (lifetime)' : c.expires.isNotEmpty ? ' until ${_short(c.expires)}' : ''}',
                 style: const TextStyle(color: _muted)),
             const SizedBox(height: 18),
-            TextField(controller: _name, decoration: const InputDecoration(labelText: 'Playlist name on the TV')),
+            TextField(controller: _name, decoration: InputDecoration(labelText: L.t('Playlist name on the TV'))),
             const SizedBox(height: 12),
             _TypePicker(value: _type, onChanged: (v) => setState(() => _type = v)),
             const SizedBox(height: 12),
@@ -673,12 +677,12 @@ class _ClientSheetState extends State<ClientSheet> {
                 minLines: 1,
                 maxLines: 3,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'M3U link', prefixIcon: Icon(Icons.link)),
+                decoration: InputDecoration(labelText: L.t('M3U link'), prefixIcon: Icon(Icons.link)),
               ),
             ] else ...[
-              TextField(controller: _user, decoration: const InputDecoration(labelText: 'Username')),
+              TextField(controller: _user, decoration: InputDecoration(labelText: L.t('Username'))),
               const SizedBox(height: 12),
-              TextField(controller: _pass, decoration: const InputDecoration(labelText: 'New password (empty = keep)')),
+              TextField(controller: _pass, decoration: InputDecoration(labelText: L.t('New password (empty = keep)'))),
             ],
             const SizedBox(height: 12),
             TextField(
@@ -872,7 +876,7 @@ class _AddClientPageState extends State<AddClientPage> {
             keyboardType: TextInputType.number,
             maxLength: 4,
             obscureText: true,
-            decoration: const InputDecoration(labelText: '4-digit PIN', counterText: ''),
+            decoration: InputDecoration(labelText: L.t('4-digit PIN'), counterText: ''),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -988,14 +992,14 @@ class _AddClientPageState extends State<AddClientPage> {
         TextField(
           controller: _mac,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'MAC Address', hintText: '00:1A:79:XX:XX:XX', prefixIcon: Icon(Icons.tv)),
+          decoration: InputDecoration(labelText: L.t('MAC Address'), hintText: L.t('00:1A:79:XX:XX:XX'), prefixIcon: Icon(Icons.tv)),
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Fa-f:\-]'))],
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _key,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Device Key', prefixIcon: Icon(Icons.key)),
+          decoration: InputDecoration(labelText: L.t('Device Key'), prefixIcon: Icon(Icons.key)),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
@@ -1034,7 +1038,7 @@ class _AddClientPageState extends State<AddClientPage> {
           if (_type == 'm3u') ...[
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Playlist name', prefixIcon: Icon(Icons.label_rounded)),
+              decoration: InputDecoration(labelText: L.t('Playlist name'), prefixIcon: Icon(Icons.label_rounded)),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1042,9 +1046,9 @@ class _AddClientPageState extends State<AddClientPage> {
               minLines: 1,
               maxLines: 3,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'M3U link',
-                hintText: 'http://server/get.php?username=…&password=…&type=m3u_plus',
+              decoration: InputDecoration(
+                labelText: L.t('M3U link'),
+                hintText: L.t('http://server/get.php?username=…&password=…&type=m3u_plus'),
                 prefixIcon: Icon(Icons.link),
               ),
             ),
@@ -1054,11 +1058,11 @@ class _AddClientPageState extends State<AddClientPage> {
                   style: TextStyle(color: _muted, fontSize: 12.5)),
             ),
           ] else ...[
-            TextField(controller: _user, decoration: const InputDecoration(labelText: 'Client username', prefixIcon: Icon(Icons.person))),
+            TextField(controller: _user, decoration: InputDecoration(labelText: L.t('Client username'), prefixIcon: Icon(Icons.person))),
             const SizedBox(height: 12),
-            TextField(controller: _pass, decoration: const InputDecoration(labelText: 'Client password', prefixIcon: Icon(Icons.password))),
+            TextField(controller: _pass, decoration: InputDecoration(labelText: L.t('Client password'), prefixIcon: Icon(Icons.password))),
             const SizedBox(height: 12),
-            TextField(controller: _name, decoration: const InputDecoration(labelText: 'Playlist name on the TV (optional)')),
+            TextField(controller: _name, decoration: InputDecoration(labelText: L.t('Playlist name on the TV (optional)'))),
           ],
           const SizedBox(height: 12),
           TextField(
@@ -1066,8 +1070,8 @@ class _AddClientPageState extends State<AddClientPage> {
             keyboardType: TextInputType.number,
             maxLength: 4,
             obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'PIN lock (optional, 4 digits)',
+            decoration: InputDecoration(
+              labelText: L.t('PIN lock (optional, 4 digits)'),
               prefixIcon: Icon(Icons.pin),
               counterText: '',
             ),
@@ -1145,6 +1149,38 @@ class _SettingsPageState extends State<SettingsPage> {
         const Text('Settings', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 16),
         Container(
+          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: const [
+                Icon(Icons.language_rounded, color: _red),
+                SizedBox(width: 10),
+                Text('Language', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final l in L.langs)
+                    ChoiceChip(
+                      label: Text(l.$2),
+                      selected: L.code.value == l.$1,
+                      onSelected: (_) async {
+                        L.code.value = l.$1;
+                        await Api.setLang(l.$1);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Container(
           margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
           child: SwitchListTile(
@@ -1189,13 +1225,13 @@ class _SettingsPageState extends State<SettingsPage> {
               TextField(
                 controller: _old,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'Old server', hintText: 'http://old-domain.tt:8080', prefixIcon: Icon(Icons.dns_outlined)),
+                decoration: InputDecoration(labelText: L.t('Old server'), hintText: L.t('http://old-domain.tt:8080'), prefixIcon: Icon(Icons.dns_outlined)),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: _new,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'New server', hintText: 'http://new-domain.tt:8080', prefixIcon: Icon(Icons.dns)),
+                decoration: InputDecoration(labelText: L.t('New server'), hintText: L.t('http://new-domain.tt:8080'), prefixIcon: Icon(Icons.dns)),
               ),
               const SizedBox(height: 6),
               const Text('Without a port (http://old-domain.tt) every port of that domain is replaced.',
@@ -1232,9 +1268,9 @@ class _SettingsPageState extends State<SettingsPage> {
               TextField(
                 controller: _src,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                  labelText: 'New server or M3U link',
-                  hintText: 'http://domain.tt  or  http://domain.tt/get.php?username=…',
+                decoration: InputDecoration(
+                  labelText: L.t('New server or M3U link'),
+                  hintText: L.t('http://domain.tt  or  http://domain.tt/get.php?username=…'),
                 ),
               ),
               const SizedBox(height: 6),

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as mat;
+import 'package:flutter/material.dart' hide Text;
+import 'i18n.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -417,7 +419,7 @@ class _InstallsCardState extends State<_InstallsCard> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(color: _bgChip, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line)),
-                  child: Text.rich(TextSpan(children: [
+                  child: mat.Text.rich(TextSpan(children: [
                     TextSpan(text: '${_platform(e.key)}  ', style: const TextStyle(color: _muted)),
                     TextSpan(text: '${platTodayMap[e.key] ?? 0} today', style: const TextStyle(fontWeight: FontWeight.w800)),
                     TextSpan(text: ' · ${e.value} in 30 days', style: const TextStyle(color: _muted, fontSize: 12)),
@@ -613,7 +615,7 @@ class _DevicesPageState extends State<DevicesPage> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _load(),
               decoration: InputDecoration(
-                hintText: 'MAC address, playlist name or login',
+                hintText: L.t('MAC address, playlist name or login'),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: _load),
               ),
@@ -980,6 +982,27 @@ class _NotifyPageState extends State<NotifyPage> {
     ('expired', 'Expired'),
   ];
 
+  // Ready texts: the name is shown in the app language, the text that goes to the TV is English.
+  static const _builtIn = [
+    ('Licence ending soon', 'Licence ending soon', 'Your licence ends soon. Please renew to keep watching without a break.'),
+    ('Licence ended', 'Licence ended', 'Your licence has ended. Please renew to watch again.'),
+    ('Maintenance', 'Maintenance', 'We are working on the servers. Channels may be slow for a short time. Thank you!'),
+  ];
+
+  Future<void> _saveTemplate() async {
+    final t = _title.text.trim(), b = _body.text.trim();
+    if (t.isEmpty && b.isEmpty) {
+      toast(context, 'Write a title or a message.', error: true);
+      return;
+    }
+    final l = Api.templates..add({'t': t, 'b': b});
+    await Api.setTemplates(l.length > 20 ? l.sublist(l.length - 20) : l);
+    if (mounted) {
+      toast(context, 'Saved.');
+      setState(() {});
+    }
+  }
+
   Future<void> _choose() async {
     final ids = await Navigator.of(context).push<List<String>>(
         MaterialPageRoute(builder: (_) => DevicesPage(pick: true, initial: _ids)));
@@ -1046,17 +1069,47 @@ class _NotifyPageState extends State<NotifyPage> {
           const SizedBox(height: 6),
           TextButton.icon(onPressed: _choose, icon: const Icon(Icons.checklist_rounded), label: const Text('Choose TVs from the list')),
           const SizedBox(height: 10),
+          Row(children: [
+            const Text('Templates', style: TextStyle(fontWeight: FontWeight.w800)),
+            const Spacer(),
+            TextButton.icon(onPressed: _saveTemplate, icon: const Icon(Icons.bookmark_add_outlined, size: 18), label: const Text('Save as template')),
+          ]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final t in _builtIn)
+                ActionChip(label: Text(t.$1), onPressed: () => setState(() {
+                      _title.text = t.$2;
+                      _body.text = t.$3;
+                    })),
+              for (final t in Api.templates)
+                InputChip(
+                  label: Text(t['t']!.isEmpty ? '…' : t['t']!),
+                  onPressed: () => setState(() {
+                    _title.text = t['t']!;
+                    _body.text = t['b']!;
+                  }),
+                  onDeleted: () async {
+                    final l = Api.templates..removeWhere((x) => x['t'] == t['t'] && x['b'] == t['b']);
+                    await Api.setTemplates(l);
+                    if (mounted) setState(() {});
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
           TextField(
             controller: _title,
             maxLength: 120,
-            decoration: const InputDecoration(labelText: 'Title', hintText: 'e.g. Server maintenance tonight', prefixIcon: Icon(Icons.title)),
+            decoration: InputDecoration(labelText: L.t('Title'), hintText: L.t('e.g. Server maintenance tonight'), prefixIcon: Icon(Icons.title)),
           ),
           TextField(
             controller: _body,
             minLines: 4,
             maxLines: 8,
             maxLength: 1500,
-            decoration: const InputDecoration(labelText: 'Message', alignLabelWithHint: true),
+            decoration: InputDecoration(labelText: L.t('Message'), alignLabelWithHint: true),
           ),
           const Text('It appears on the TV screen within a few minutes, with an OK button. A TV that is off sees it when it is turned on.',
               style: TextStyle(color: _muted, fontSize: 12.5)),
@@ -1111,6 +1164,7 @@ class MorePage extends StatelessWidget {
         tile(Icons.campaign_rounded, 'Send a message', 'To one TV, chosen TVs or all of them', () => go(const NotifyPage())),
         tile(Icons.public_rounded, 'Set a TV\'s country', 'Type a MAC, pick a country: the TV then shows only that country\'s channels', () => go(const CountryPage()), color: const Color(0xFF10B981)),
         tile(Icons.tv_rounded, 'All TVs', 'Search by MAC, name or login; block, reload, renew', () => go(const DevicesPage(title: 'All TVs'))),
+        tile(Icons.event_busy_rounded, 'Expired clients', 'Licence ended: renew or remind them', () => go(const DevicesPage(filter: 'expired', title: 'Expired clients'))),
         tile(Icons.notification_important_rounded, 'Ending soon', 'Renew or remind before they stop', () => go(const DevicesPage(filter: 'expiring', title: 'Ending in 7 days')), color: _amber),
         tile(Icons.monitor_heart_rounded, 'Server health (DNS)', 'Every server, DNS check, alerts to your phone', () => go(const HealthPage()), color: _green),
         tile(Icons.report_problem_rounded, 'Problem reports', 'Sent from the TVs: what went wrong, TV model, app log', () => go(const ProblemsPage()), color: _amber),
@@ -1251,21 +1305,21 @@ class _HealthPageState extends State<HealthPage> {
                   controller: token,
                   obscureText: true,
                   decoration: InputDecoration(
-                      labelText: 'Telegram bot token',
+                      labelText: L.t('Telegram bot token'),
                       helperText: n['telegram_set'] == true ? 'Saved. Empty = keep it.' : 'Telegram → @BotFather → /newbot'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: chat,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'Telegram chat ID', helperText: 'Message your bot once, then @userinfobot shows your ID'),
+                  decoration: InputDecoration(
+                      labelText: L.t('Telegram chat ID'), helperText: 'Message your bot once, then @userinfobot shows your ID'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: topic,
-                  decoration: const InputDecoration(
-                      labelText: 'ntfy topic (optional)', helperText: 'Free "ntfy" app: subscribe to the same name'),
+                  decoration: InputDecoration(
+                      labelText: L.t('ntfy topic (optional)'), helperText: 'Free "ntfy" app: subscribe to the same name'),
                 ),
                 const SizedBox(height: 14),
                 FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
@@ -1526,7 +1580,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
                   controller: _testers,
                   minLines: 1,
                   maxLines: 4,
-                  decoration: const InputDecoration(labelText: 'Test TVs (MAC addresses, comma separated)'),
+                  decoration: InputDecoration(labelText: L.t('Test TVs (MAC addresses, comma separated)')),
                 ),
                 Row(
                   children: [
@@ -1557,7 +1611,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
                   controller: _notes,
                   minLines: 2,
                   maxLines: 5,
-                  decoration: const InputDecoration(labelText: 'What\'s new (shown on the TV)'),
+                  decoration: InputDecoration(labelText: L.t('What\'s new (shown on the TV)')),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(onPressed: _busy ? null : () => _save({'notes': _notes.text}), child: const Text('Save text')),
@@ -1804,14 +1858,14 @@ class _PricingPageState extends State<PricingPage> {
                   controller: _trial,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(labelText: 'Free trial (days) for new TVs'),
+                  decoration: InputDecoration(labelText: L.t('Free trial (days) for new TVs')),
                 ),
                 const SizedBox(height: 10),
-                TextField(controller: _cur, decoration: const InputDecoration(labelText: 'Currency sign', hintText: '£')),
+                TextField(controller: _cur, decoration: InputDecoration(labelText: L.t('Currency sign'), hintText: L.t('£'))),
                 const SizedBox(height: 10),
-                TextField(controller: _year, decoration: const InputDecoration(labelText: 'Price for 1 year')),
+                TextField(controller: _year, decoration: InputDecoration(labelText: L.t('Price for 1 year'))),
                 const SizedBox(height: 10),
-                TextField(controller: _life, decoration: const InputDecoration(labelText: 'Price for lifetime')),
+                TextField(controller: _life, decoration: InputDecoration(labelText: L.t('Price for lifetime'))),
                 const SizedBox(height: 14),
                 Text('Resellers pay ${p['credit_year']} credit for 1 year and ${p['credit_life']} credits for lifetime.',
                     style: const TextStyle(color: _muted)),
@@ -1864,7 +1918,7 @@ class _LogsPageState extends State<LogsPage> {
               controller: _q,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _load(),
-              decoration: const InputDecoration(hintText: 'Search (MAC, user, action)', prefixIcon: Icon(Icons.search)),
+              decoration: InputDecoration(hintText: L.t('Search (MAC, user, action)'), prefixIcon: Icon(Icons.search)),
             ),
           ),
           Expanded(
@@ -1963,7 +2017,7 @@ class _ProblemsPageState extends State<ProblemsPage> {
               controller: _q,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _load(),
-              decoration: const InputDecoration(hintText: 'Search (MAC, problem, note, TV model)', prefixIcon: Icon(Icons.search)),
+              decoration: InputDecoration(hintText: L.t('Search (MAC, problem, note, TV model)'), prefixIcon: Icon(Icons.search)),
             ),
           ),
           Padding(
@@ -2637,7 +2691,7 @@ class _CountryPageState extends State<CountryPage> {
           TextField(
             controller: _mac,
             textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(labelText: 'TV MAC address', hintText: 'AA:BB:CC:DD:EE:FF'),
+            decoration: InputDecoration(labelText: L.t('TV MAC address'), hintText: L.t('AA:BB:CC:DD:EE:FF')),
             onChanged: (_) => setState(() => _looked = false),
             onSubmitted: (_) => _lookup(),
           ),
@@ -2675,7 +2729,7 @@ class _CountryPageState extends State<CountryPage> {
           const SizedBox(height: 14),
           TextField(
             controller: _find,
-            decoration: const InputDecoration(labelText: 'Find a country', prefixIcon: Icon(Icons.search_rounded)),
+            decoration: InputDecoration(labelText: L.t('Find a country'), prefixIcon: Icon(Icons.search_rounded)),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 8),
@@ -2776,7 +2830,7 @@ class _ActivateDevicePageState extends State<ActivateDevicePage> {
             controller: _mac,
             autocorrect: false,
             textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(labelText: 'Add the MAC address', prefixIcon: Icon(Icons.tv_rounded)),
+            decoration: InputDecoration(labelText: L.t('Add the MAC address'), prefixIcon: Icon(Icons.tv_rounded)),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 6),

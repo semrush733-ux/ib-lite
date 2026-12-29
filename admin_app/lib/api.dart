@@ -117,6 +117,22 @@ class Api {
   static bool get lockOn => _p?.getBool('applock') ?? false;
   static Future<void> setLock(bool v) async => _p?.setBool('applock', v);
 
+  /// Saved app language ('' = not chosen yet: the phone's language is used when we have it).
+  static String get lang => _p?.getString('lang') ?? '';
+  static Future<void> setLang(String v) async => _p?.setString('lang', v);
+
+  /// Saved message templates for "Message to TVs": [{t: title, b: body}].
+  static List<Map<String, String>> get templates {
+    try {
+      final j = jsonDecode(_p?.getString('tpl') ?? '[]') as List;
+      return [for (final e in j) {'t': '${(e as Map)['t'] ?? ''}', 'b': '${e['b'] ?? ''}'}];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> setTemplates(List<Map<String, String>> v) async => _p?.setString('tpl', jsonEncode(v));
+
   static String _base(String s) {
     var b = s.trim();
     if (b.isEmpty) return '';
