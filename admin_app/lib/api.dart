@@ -112,6 +112,11 @@ class Api {
 
   static bool get signedIn => token.isNotEmpty;
 
+  /// Fingerprint (or phone PIN) lock: asked every time the app opens and when it comes back
+  /// after a short while in the background.
+  static bool get lockOn => _p?.getBool('applock') ?? false;
+  static Future<void> setLock(bool v) async => _p?.setBool('applock', v);
+
   static String _base(String s) {
     var b = s.trim();
     if (b.isEmpty) return '';

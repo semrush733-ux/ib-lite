@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
 
 import 'api.dart';
 import 'more.dart';
@@ -50,7 +51,99 @@ class AdminApp extends StatelessWidget {
           ),
         ),
       ),
+      builder: (context, child) => AppLock(child: child ?? const SizedBox.shrink()),
       home: Api.signedIn ? const HomeShell() : const LoginScreen(),
+    );
+  }
+}
+
+/// Asks for the fingerprint (or the phone's PIN / pattern) before the app can be used, when
+/// Settings > Fingerprint lock is on. Locks again after the app was in the background for 20 s.
+class AppLock extends StatefulWidget {
+  const AppLock({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<AppLock> createState() => _AppLockState();
+}
+
+class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
+  final _auth = LocalAuthentication();
+  bool _locked = Api.lockOn && Api.signedIn;
+  bool _asking = false;
+  DateTime? _left;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (_locked) WidgetsBinding.instance.addPostFrameCallback((_) => _ask());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _left = DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final l = _left;
+      _left = null;
+      if (!_asking && Api.lockOn && Api.signedIn && l != null && DateTime.now().difference(l).inSeconds >= 20) {
+        setState(() => _locked = true);
+        _ask();
+      }
+    }
+  }
+
+  Future<void> _ask() async {
+    if (_asking) return;
+    _asking = true;
+    var ok = false;
+    try {
+      ok = await _auth.authenticate(
+        localizedReason: 'Unlock Admin Panel',
+        options: const AuthenticationOptions(stickyAuth: true),
+      );
+    } catch (_) {
+      // No fingerprint or screen lock set on this phone: do not lock the owner out of the app.
+      ok = !(await _auth.isDeviceSupported().catchError((_) => false));
+    }
+    _asking = false;
+    if (mounted && ok) setState(() => _locked = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        widget.child,
+        if (_locked)
+          Positioned.fill(
+            child: Material(
+              color: _bg,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.fingerprint_rounded, size: 84, color: _red),
+                    const SizedBox(height: 14),
+                    const Text('Admin Panel is locked', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      width: 220,
+                      child: FilledButton(onPressed: _ask, child: const Text('Unlock')),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1051,6 +1144,32 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         const Text('Settings', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 16),
+        Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
+          child: SwitchListTile(
+            secondary: const Icon(Icons.fingerprint_rounded, color: _red, size: 30),
+            title: const Text('Fingerprint lock', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('Ask for your fingerprint (or phone PIN) when the app opens', style: TextStyle(color: _muted, fontSize: 12.5)),
+            value: Api.lockOn,
+            onChanged: (v) async {
+              if (v) {
+                var ok = false;
+                try {
+                  final a = LocalAuthentication();
+                  if (!await a.isDeviceSupported()) {
+                    if (mounted) toast(context, 'Set a fingerprint or a screen lock on this phone first.', error: true);
+                    return;
+                  }
+                  ok = await a.authenticate(localizedReason: 'Turn on the lock', options: const AuthenticationOptions(stickyAuth: true));
+                } catch (_) {}
+                if (!ok) return;
+              }
+              await Api.setLock(v);
+              if (mounted) setState(() {});
+            },
+          ),
+        ),
         Container(
           padding: const EdgeInsets.all(16),
           margin: const EdgeInsets.only(bottom: 16),

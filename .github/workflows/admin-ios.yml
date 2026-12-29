@@ -50,6 +50,7 @@ jobs:
           # Camera for the TV's QR code, photos for a QR screenshot / the app icon.
           plutil -replace NSCameraUsageDescription -string "Scan the QR code on the client's TV." "$P"
           plutil -replace NSPhotoLibraryUsageDescription -string "Read a TV QR code from a picture, or choose the app icon." "$P"
+          plutil -replace NSFaceIDUsageDescription -string "Unlock the Admin Panel with Face ID." "$P"
           # Server health looks at IPTV servers, which are plain http.
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$P" || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$P" || true

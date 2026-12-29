@@ -16,6 +16,7 @@ dependencies:
   share_plus: ^10.1.4
   path_provider: ^2.1.4
   url_launcher: ^6.3.0
+  local_auth: ^2.3.0
 
 dependency_overrides:
   # shared_preferences_android 2.5.0 (17 Oct 2026, "Pigeon JNI") fails in release APKs
