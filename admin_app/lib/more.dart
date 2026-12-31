@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'countries.dart';
 import 'main.dart' show toast, SettingsPage;
+import 'extras.dart';
 
 const _red = Color(0xFFE3262F);
 const _card = Color(0xFF1B1113);
@@ -1011,6 +1012,18 @@ class _DeviceSheetState extends State<DeviceSheet> {
               icon: const Icon(Icons.public_rounded),
               label: const Text('Set country (channels)'),
             ),
+            if (Api.profile?.isSuper == true) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        if (await moveClientDialog(context, d) && mounted) Navigator.of(context).pop(true);
+                      },
+                icon: const Icon(Icons.swap_horiz_rounded),
+                label: const Text('Move to another reseller'),
+              ),
+            ],
             if (d.wa.isNotEmpty) ...[
               const SizedBox(height: 8),
               Row(children: [
@@ -1295,6 +1308,8 @@ class MorePage extends StatelessWidget {
             onSwitched();
           }, color: _amber),
         tile(Icons.verified_rounded, 'Activate a device', 'Type the MAC address, choose 1 Year or Lifetime', () => go(const ActivateDevicePage()), color: _green),
+        tile(Icons.today_rounded, "Today's work", 'Ending in 3 days and just ended, with one-tap reminders', () => go(const TodayPage()), color: _amber),
+        if (superAdmin) tile(Icons.leaderboard_rounded, 'Reseller performance', 'Activations, credits spent and last activity of each reseller', () => go(const ResellerStatsPage()), color: const Color(0xFF14B8A6)),
         tile(Icons.password_rounded, 'Create a code', 'A code the client types into the app to activate itself', () => go(const CreateCodePage()), color: const Color(0xFFB37BFF)),
         tile(Icons.install_mobile_rounded, 'App downloads', 'Downloader code and links for every app', () => go(const DownloadsPage()), color: const Color(0xFF1E88FF)),
         tile(Icons.campaign_rounded, 'Send a message', 'To one TV, chosen TVs or all of them', () => go(const NotifyPage())),
@@ -3033,6 +3048,9 @@ class _CreateCodePageState extends State<CreateCodePage> {
         toast(context, '${j['message'] ?? 'No code came back.'}', error: true);
       } else {
         setState(() => _codes.insert(0, (_plan == 'year' ? '1 Year' : 'Lifetime', code)));
+        unawaited(Api.me().then((_) {
+          if (mounted) setState(() {});
+        }).catchError((Object _) {}));
         toast(context, '${j['message'] ?? 'Code created.'}');
       }
     } catch (e) {

@@ -183,6 +183,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _answer = TextEditingController();
   Captcha? _cap;
   bool _capAsked = false, _capLoading = false;
+  // 2-step code: set once the website says this account needs one.
+  final _code = TextEditingController();
+  TwoFaNeeded? _twofa;
 
   @override
   void initState() {
@@ -216,7 +219,11 @@ class _LoginScreenState extends State<LoginScreen> {
       await _loadCaptcha();
       if (_cap != null || !_capAsked) return;
     }
-    if (_cap != null && _answer.text.trim().isEmpty) {
+    if (_twofa != null && _code.text.trim().length < 4) {
+      setState(() => _error = 'Enter the 2-step code.');
+      return;
+    }
+    if (_twofa == null && _cap != null && _answer.text.trim().isEmpty) {
       setState(() => _error = 'Please answer the security question.');
       return;
     }
@@ -225,13 +232,23 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await Api.signIn(_site.text, _user.text, _pass.text, captchaToken: _cap?.token ?? '', captcha: _answer.text);
+      await Api.signIn(_site.text, _user.text, _pass.text,
+          captchaToken: _twofa != null ? '' : (_cap?.token ?? ''),
+          captcha: _answer.text,
+          twofaTicket: _twofa?.ticket ?? '',
+          twofaCode: _code.text);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const HomeShell()));
+    } on TwoFaNeeded catch (t) {
+      setState(() {
+        _twofa = t;
+        _code.clear();
+        _error = null;
+      });
     } catch (e) {
       setState(() => _error = '$e');
       // Every question can be answered once: a new one for the next try.
-      if (_cap != null) _loadCaptcha();
+      if (_twofa == null && _cap != null) _loadCaptcha();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -347,7 +364,29 @@ class _LoginScreenState extends State<LoginScreen> {
                     onSubmitted: (_) => _go(),
                     decoration: InputDecoration(labelText: L.t('Password'), prefixIcon: Icon(Icons.lock)),
                   ),
-                  if (_cap != null) ...[
+                  if (_twofa != null) ...[
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _code,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      maxLength: 8,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 4),
+                      onSubmitted: (_) => _go(),
+                      decoration: InputDecoration(
+                        counterText: '',
+                        labelText: '2-step code',
+                        helperText: _twofa!.hint.isNotEmpty
+                            ? _twofa!.hint
+                            : (_twofa!.method == 'whatsapp'
+                                ? 'We sent a code to your WhatsApp.'
+                                : 'Open your authenticator app and type the 6-digit code.'),
+                        prefixIcon: const Icon(Icons.verified_user_rounded),
+                      ),
+                    ),
+                  ] else if (_cap != null) ...[
                     const SizedBox(height: 14),
                     _question(),
                   ] else if (_capLoading) ...[

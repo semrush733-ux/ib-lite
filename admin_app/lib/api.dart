@@ -14,6 +14,14 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// The website wants a 2-step code (authenticator app or WhatsApp) before it lets this account in.
+class TwoFaNeeded implements Exception {
+  TwoFaNeeded(this.ticket, this.method, this.hint);
+  final String ticket, method, hint;
+  @override
+  String toString() => 'Enter your 2-step code.';
+}
+
 /// The security question on the sign-in screen: a times table sum from 2 x 2 to 9 x 9.
 class Captcha {
   Captcha(Map<String, dynamic> j)
@@ -250,15 +258,20 @@ class Api {
     }
   }
 
-  static Future<void> signIn(String siteInput, String user, String pass, {String captchaToken = '', String captcha = ''}) async {
+  static Future<void> signIn(String siteInput, String user, String pass, {String captchaToken = '', String captcha = '', String twofaTicket = '', String twofaCode = ''}) async {
     site = kDefaultSite.isNotEmpty ? kDefaultSite : siteInput.trim();
     token = '';
     final j = await _call('/panel/login', body: {
       'username': user.trim(),
       'password': pass,
+      if (twofaTicket.isNotEmpty) 'twofa_ticket': twofaTicket,
+      if (twofaTicket.isNotEmpty) 'twofa_code': twofaCode.trim(),
       if (captchaToken.isNotEmpty) 'captcha_token': captchaToken,
       if (captchaToken.isNotEmpty) 'captcha': captcha.trim(),
     });
+    if (j['twofa'] == true || (j['token'] == null && '${j['twofa_ticket'] ?? ''}'.isNotEmpty)) {
+      throw TwoFaNeeded('${j['twofa_ticket'] ?? ''}', '${j['twofa_method'] ?? 'app'}', '${j['twofa_hint'] ?? ''}');
+    }
     token = '${j['token']}';
     profile = Profile(j['profile'] as Map<String, dynamic>);
     await _p?.setString('site', site);
