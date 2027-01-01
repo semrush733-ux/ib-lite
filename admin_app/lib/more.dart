@@ -189,7 +189,10 @@ class DashboardPageState extends State<DashboardPage> {
               style: const TextStyle(color: _muted)),
           const SizedBox(height: 14),
           if (_d?['installs'] is Map) ...[
-            _InstallsCard(data: Map<String, dynamic>.from(_d!['installs'] as Map)),
+            _InstallsCard(
+              data: Map<String, dynamic>.from(_d!['installs'] as Map),
+              sales: _d?['sales'] is Map ? Map<String, dynamic>.from(_d!['sales'] as Map) : null,
+            ),
             const SizedBox(height: 14),
           ],
           if (_d?['sales'] is Map) ...[
@@ -420,8 +423,9 @@ class _SalesCardState extends State<_SalesCard> {
 /// for its day), and where they came from (platform, country). A TV counts on the day it first
 /// registers with the website, whichever store or link it was installed from.
 class _InstallsCard extends StatefulWidget {
-  const _InstallsCard({required this.data});
+  const _InstallsCard({required this.data, this.sales});
   final Map<String, dynamic> data;
+  final Map<String, dynamic>? sales; // super admin only; hidden until tapped
 
   @override
   State<_InstallsCard> createState() => _InstallsCardState();
@@ -429,6 +433,41 @@ class _InstallsCard extends StatefulWidget {
 
 class _InstallsCardState extends State<_InstallsCard> {
   int? _picked; // index of the bar the person tapped
+  bool _showSales = false;
+
+  /// Today's sales under the install count: total, 1 Year and Lifetime. Hidden until tapped.
+  Widget _salesToday() {
+    final s = widget.sales;
+    if (s == null) return const SizedBox.shrink();
+    final days = (s['days'] as List? ?? const []);
+    final last = days.isEmpty ? const <String, dynamic>{} : Map<String, dynamic>.from(days.last as Map);
+    final y = _int(last['year']), l = _int(last['lifetime']), o = _int(last['other']);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _showSales = !_showSales),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: _bgChip, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line)),
+          child: Row(children: [
+            const Icon(Icons.sell_outlined, size: 18, color: _muted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _showSales
+                  ? mat.Text.rich(TextSpan(children: [
+                      const TextSpan(text: 'Sales today  ', style: TextStyle(color: _muted)),
+                      TextSpan(text: '${y + l + o}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                      TextSpan(text: '   ·   1 Year $y   ·   Lifetime $l${o > 0 ? '   ·   Other $o' : ''}', style: const TextStyle(color: _muted, fontSize: 12.5)),
+                    ]))
+                  : const Text('Sales today · tap to show', style: TextStyle(color: _muted)),
+            ),
+            Icon(_showSales ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18, color: _muted),
+          ]),
+        ),
+      ),
+    );
+  }
 
   static String _platform(String k) {
     switch (k) {
@@ -509,6 +548,7 @@ class _InstallsCardState extends State<_InstallsCard> {
             const SizedBox(width: 8),
             const Padding(padding: EdgeInsets.only(bottom: 6), child: Text('today', style: TextStyle(color: _muted, fontSize: 15))),
           ]),
+          _salesToday(),
           const SizedBox(height: 14),
           Row(children: [
             Expanded(child: _mini('Yesterday', '$yesterday')),
