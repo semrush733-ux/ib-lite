@@ -742,7 +742,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SafeArea(child: _content()),
           // The puppy roams the edges; stops when the viewer uses the remote, and stands still
           // while another screen is open on top.
-          const Positioned.fill(child: IgnorePointer(child: ExcludeFocus(child: RunningPuppy(size: 56)))),
+          const Positioned.fill(child: IgnorePointer(child: ExcludeFocus(child: RunningPuppy(size: 80)))),
         ],
       ),
     );
