@@ -1,12 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 
-/// A small dog (drawn frames: trotting, standing, sitting with a wagging tail and blinking) that roams the edges of the screen: it runs along the bottom, sits down, wags
+/// A small puppy that roams the edges of the screen: it runs along the bottom, sits down, wags
 /// its tail and blinks; sometimes it climbs up the left or right side, walks upside down along
 /// the top, or dashes diagonally across the middle into a top corner. When the viewer presses a
 /// key or touches the screen it stops and sits until things are quiet again, and it stands
@@ -56,38 +55,12 @@ class _RunningPuppyState extends State<RunningPuppy> with SingleTickerProviderSt
   double _clock = 0; // drives legs, tail, blinking
   DateTime _quietFrom = DateTime.fromMillisecondsSinceEpoch(0); // viewer busy until then
 
-  // Drawn frames, facing right. Loaded once; nothing is painted until they are ready.
-  final List<ui.Image> _run = [], _sit = [];
-  ui.Image? _stand, _sitBlink;
-  bool _disposed = false;
-
-  Future<ui.Image> _load(String name) async {
-    final data = await rootBundle.load('assets/dog/$name.png');
-    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-    return (await codec.getNextFrame()).image;
-  }
-
-  Future<void> _loadFrames() async {
-    try {
-      final run = [for (var i = 0; i < 8; i++) await _load('run$i')];
-      final sit = [for (var i = 0; i < 6; i++) await _load('sit$i')];
-      final stand = await _load('stand');
-      final blink = await _load('sitb');
-      if (_disposed) return;
-      _run.addAll(run);
-      _sit.addAll(sit);
-      _stand = stand;
-      _sitBlink = blink;
-    } catch (_) {/* decorative: no dog if the frames cannot load */}
-  }
-
   double get _w => widget.size;
-  double get _h => widget.size * 0.762;
+  double get _h => widget.size * 0.78;
 
   @override
   void initState() {
     super.initState();
-    _loadFrames();
     _ticker = createTicker(_tick)..start();
     HardwareKeyboard.instance.addHandler(_onKey);
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
@@ -95,10 +68,6 @@ class _RunningPuppyState extends State<RunningPuppy> with SingleTickerProviderSt
 
   @override
   void dispose() {
-    _disposed = true;
-    for (final i in [..._run, ..._sit, if (_stand != null) _stand!, if (_sitBlink != null) _sitBlink!]) {
-      i.dispose();
-    }
     HardwareKeyboard.instance.removeHandler(_onKey);
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     _ticker.dispose();
@@ -243,19 +212,6 @@ class _RunningPuppyState extends State<RunningPuppy> with SingleTickerProviderSt
     _frame.value++;
   }
 
-  /// Which drawn frame to show now.
-  ui.Image? _frameFor(bool running) {
-    if (_run.isEmpty || _stand == null) return null;
-    if (running) {
-      final cycle = (_clock / 0.5) % 1.0; // one stride every half second
-      return _run[(cycle * _run.length).floor() % _run.length];
-    }
-    if (_modeTime < 0.2) return _stand; // stops, then sits down
-    if ((_clock % 3.4) < 0.14) return _sitBlink; // blinks every few seconds
-    final wag = (_clock / 0.6) % 1.0;
-    return _sit[(wag * _sit.length).floor() % _sit.length];
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
@@ -288,7 +244,9 @@ class _ScreenPainter extends CustomPainter {
     if (size.isEmpty) return;
     final w = s._w, h = s._h;
     final running = s._mode == _Mode.run;
-    const bounce = 0.0; // the drawn frames already bob
+    final phase = s._clock * 2 * math.pi / 0.36;
+    final bounce = running ? math.sin(phase * 2).abs() * 4 : 0.0;
+    final sit = running ? 0.0 : (s._modeTime / 0.25).clamp(0.0, 1.0).toDouble();
 
     // Which way is "down" (the feet) and which way it faces.
     late Offset floor; // unit vector from the puppy to the surface under its feet
@@ -327,14 +285,132 @@ class _ScreenPainter extends CustomPainter {
     canvas.rotate(angle);
     if (flip) canvas.scale(1, -1);
     canvas.translate(-w / 2, -h / 2);
-    final img = s._frameFor(running);
-    if (img != null) {
-      canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), Rect.fromLTWH(0, 0, w, h),
-          Paint()..filterQuality = FilterQuality.medium);
-    }
+    _PuppyPainter(phase: running ? phase : 0, sit: sit, time: s._clock, sitTime: running ? 0 : s._modeTime)
+        .paint(canvas, Size(w, h));
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_ScreenPainter old) => false;
+}
+
+/// The puppy faces right. [phase] drives the running legs, [sit] (0..1) folds it into a sitting
+/// pose, [time] and [sitTime] drive the tail wag, head tilt and blinking.
+class _PuppyPainter extends CustomPainter {
+  _PuppyPainter({required this.phase, required this.sit, required this.time, required this.sitTime});
+  final double phase;
+  final double sit;
+  final double time;
+  final double sitTime;
+
+  static const _fur = Color(0xFFE8B77A);
+  static const _shade = Color(0xFFD29F62);
+  static const _dark = Color(0xFF9A5F2E);
+  static const _ink = Color(0xFF2A1A12);
+
+  double _mix(double a, double b) => a + (b - a) * sit;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    final fur = Paint()..color = _fur;
+    final dark = Paint()..color = _dark;
+    final ink = Paint()..color = _ink;
+    Paint stroke(Color c, double width) => Paint()
+      ..color = c
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final legW = w * 0.085;
+
+    final swing = math.sin(phase) * 0.55 * (1 - sit);
+    final ground = h * 0.95;
+
+    // Body: level while running, tipped up (rear down) while sitting.
+    final tilt = _mix(0, -0.55);
+    final bodyCenter = Offset(_mix(w * 0.44, w * 0.46), _mix(h * 0.55, h * 0.62));
+
+    // ---- far legs
+    final hipFar = Offset(w * 0.30, _mix(h * 0.66, h * 0.86));
+    final shoulderFar = Offset(_mix(w * 0.66, w * 0.62), _mix(h * 0.66, h * 0.58));
+    final legLen = h * 0.3;
+    Offset foot(Offset from, double angle) => Offset(from.dx + math.sin(angle) * legLen, from.dy + math.cos(angle) * legLen);
+    // Rear leg folds forward along the ground when sitting.
+    final rearFoldFar = Offset(_mix(foot(hipFar, -swing).dx, w * 0.44), _mix(foot(hipFar, -swing).dy, ground));
+    canvas.drawLine(hipFar, rearFoldFar, stroke(_shade, legW));
+    canvas.drawLine(shoulderFar, Offset(_mix(foot(shoulderFar, swing).dx, shoulderFar.dx + w * 0.02), ground),
+        stroke(_shade, legW));
+
+    // ---- tail: wags fast while sitting
+    final wagSpeed = sit > 0.5 ? 14.0 : 7.0;
+    final wag = math.sin(time * wagSpeed) * (sit > 0.5 ? 0.9 : 0.4);
+    final tailBase = Offset(_mix(w * 0.17, w * 0.2), _mix(h * 0.46, h * 0.82));
+    final tail = Path()
+      ..moveTo(tailBase.dx, tailBase.dy)
+      ..quadraticBezierTo(
+        _mix(w * 0.04, w * 0.02 + wag * w * 0.04),
+        _mix(h * (0.30 - wag * 0.2), h * 0.80),
+        _mix(w * 0.06, w * 0.04 - wag * w * 0.06),
+        _mix(h * (0.14 - wag * 0.12), h * (0.62 - wag * 0.12)),
+      );
+    canvas.drawPath(tail, stroke(_fur, w * 0.07));
+
+    // ---- body
+    canvas.save();
+    canvas.translate(bodyCenter.dx, bodyCenter.dy);
+    canvas.rotate(tilt);
+    final bw = _mix(w * 0.6, w * 0.46), bh = h * 0.32;
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: bw, height: bh), Radius.circular(bh / 2)), fur);
+    canvas.drawOval(Rect.fromCenter(center: Offset(-bw * 0.08, -bh * 0.3), width: bw * 0.34, height: bh * 0.4), dark);
+    canvas.restore();
+
+    // ---- near legs
+    final hip = Offset(w * 0.25, _mix(h * 0.66, h * 0.84));
+    final shoulder = Offset(_mix(w * 0.70, w * 0.66), _mix(h * 0.66, h * 0.58));
+    if (sit > 0.5) {
+      // Sitting: a round haunch with the paw in front.
+      canvas.drawOval(Rect.fromCenter(center: Offset(w * 0.3, h * 0.8), width: w * 0.24, height: h * 0.24), Paint()..color = _fur);
+      canvas.drawLine(Offset(w * 0.34, h * 0.9), Offset(w * 0.48, ground), stroke(_fur, legW));
+    } else {
+      canvas.drawLine(hip, foot(hip, swing), stroke(_fur, legW));
+    }
+    canvas.drawLine(shoulder, Offset(_mix(foot(shoulder, -swing).dx, shoulder.dx + w * 0.04), _mix(foot(shoulder, -swing).dy, ground)),
+        stroke(_fur, legW));
+
+    // ---- head: higher when sitting, tilts now and then
+    final tiltHead = sit > 0.5 ? math.sin(sitTime * 1.6) * 0.22 : 0.0;
+    final head = Offset(_mix(w * 0.78, w * 0.70), _mix(h * 0.33, h * 0.27));
+    final r = h * 0.2;
+    // Neck joins the head to the body in both poses.
+    canvas.drawLine(Offset(_mix(w * 0.68, w * 0.60), _mix(h * 0.5, h * 0.5)), head, stroke(_fur, r * 1.1));
+    canvas.save();
+    canvas.translate(head.dx, head.dy);
+    canvas.rotate(tiltHead);
+    canvas.drawCircle(Offset.zero, r, fur);
+    canvas.drawOval(Rect.fromCenter(center: Offset(r * 0.95, r * 0.35), width: r * 1.1, height: r * 0.8), fur);
+    canvas.drawCircle(Offset(r * 1.45, r * 0.22), r * 0.2, ink); // nose
+    // Ear: flops while running, perks up a little while sitting.
+    canvas.save();
+    canvas.translate(-r * 0.2, -r * 0.7);
+    canvas.rotate(_mix(0.35 + math.sin(phase) * 0.18, 0.15 + math.sin(time * 3) * 0.05));
+    canvas.drawOval(Rect.fromLTWH(-r * 0.35, 0, r * 0.7, r * 1.25), dark);
+    canvas.restore();
+    // Eye, blinking every few seconds.
+    final blink = (time % 3.4) < 0.14;
+    if (blink) {
+      canvas.drawLine(Offset(r * 0.28, -r * 0.12), Offset(r * 0.58, -r * 0.12), stroke(_ink, r * 0.08));
+    } else {
+      canvas.drawCircle(Offset(r * 0.42, -r * 0.12), r * 0.17, ink);
+      canvas.drawCircle(Offset(r * 0.47, -r * 0.18), r * 0.06, Paint()..color = Colors.white);
+    }
+    // Tongue, panting.
+    final pant = sit > 0.5 ? math.sin(time * 9).abs() * 0.12 : 0.0;
+    canvas.drawOval(Rect.fromCenter(center: Offset(r * 1.05, r * (0.82 + pant)), width: r * 0.32, height: r * (0.42 + pant)),
+        Paint()..color = const Color(0xFFFF6F86));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PuppyPainter old) => true;
 }
