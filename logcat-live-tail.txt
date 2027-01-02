@@ -1,0 +1,300 @@
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.soundtrigger.SoundTriggerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.trust.TrustManagerService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.trust.TrustManagerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.backup.BackupManagerService$Lifecycle
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.backup.BackupManagerService$Lifecycle took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appwidget.AppWidgetService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appwidget.AppWidgetService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.voiceinteraction.VoiceInteractionManagerService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.voiceinteraction.VoiceInteractionManagerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.GestureLauncherService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.GestureLauncherService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.SensorNotificationService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.SensorNotificationService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.emergency.EmergencyAffordanceService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.emergency.EmergencyAffordanceService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.blob.BlobStoreManagerService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.blob.BlobStoreManagerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.dreams.DreamManagerService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.dreams.DreamManagerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.print.PrintManagerService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.print.PrintManagerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.security.AttestationVerificationManagerService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.security.AttestationVerificationManagerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.companion.CompanionDeviceManagerService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.companion.CompanionDeviceManagerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.companion.virtual.VirtualDeviceManagerService
+01-02 10:25:13.595 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.companion.virtual.VirtualDeviceManagerService took to complete: 0ms
+01-02 10:25:13.595 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.restrictions.RestrictionsManagerService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.restrictions.RestrictionsManagerService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaSessionService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaSessionService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaResourceMonitorService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaResourceMonitorService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.sensors.face.FaceService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.sensors.face.FaceService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.sensors.fingerprint.FingerprintService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.sensors.fingerprint.FingerprintService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.BiometricService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.BiometricService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.AuthService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.AuthService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.ShortcutService$Lifecycle
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.ShortcutService$Lifecycle took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.LauncherAppsService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.LauncherAppsService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.CrossProfileAppsService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.CrossProfileAppsService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.people.PeopleService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.people.PeopleService took to complete: 0ms
+01-02 10:25:13.596 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.metrics.MediaMetricsManagerService
+01-02 10:25:13.596 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.metrics.MediaMetricsManagerService took to complete: 0ms
+01-02 10:25:13.604 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.BackgroundInstallControlService
+01-02 10:25:13.604 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.BackgroundInstallControlService took to complete: 0ms
+01-02 10:25:13.604 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.projection.MediaProjectionManagerService
+01-02 10:25:13.604 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.projection.MediaProjectionManagerService took to complete: 0ms
+01-02 10:25:13.604 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.slice.SliceManagerService$Lifecycle
+01-02 10:25:13.604 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.slice.SliceManagerService$Lifecycle took to complete: 0ms
+01-02 10:25:13.604 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.StatsCompanion$Lifecycle
+01-02 10:25:13.604 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.StatsCompanion$Lifecycle took to complete: 0ms
+01-02 10:25:13.604 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.scheduling.RebootReadinessManagerService$Lifecycle
+01-02 10:25:13.604 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.scheduling.RebootReadinessManagerService$Lifecycle took to complete: 0ms
+01-02 10:25:13.604 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.pull.StatsPullAtomService
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.pull.StatsPullAtomService took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.bootstrap.StatsBootstrapAtomService$Lifecycle
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.bootstrap.StatsBootstrapAtomService$Lifecycle took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.incident.IncidentCompanionService
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.incident.IncidentCompanionService took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.sdksandbox.SdkSandboxManagerService$Lifecycle
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.sdksandbox.SdkSandboxManagerService$Lifecycle took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.adservices.AdServicesManagerService$Lifecycle
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.adservices.AdServicesManagerService$Lifecycle took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.ondevicepersonalization.OnDevicePersonalizationSystemService$Lifecycle
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.ondevicepersonalization.OnDevicePersonalizationSystemService$Lifecycle took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.MmsServiceBroker
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.MmsServiceBroker took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.autofill.AutofillManagerService
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.autofill.AutofillManagerService took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.credentials.CredentialManagerService
+01-02 10:25:13.605 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.credentials.CredentialManagerService took to complete: 0ms
+01-02 10:25:13.605 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.selectiontoolbar.SelectionToolbarManagerService
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.selectiontoolbar.SelectionToolbarManagerService took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.clipboard.ClipboardService
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.clipboard.ClipboardService took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appbinding.AppBindingService$Lifecycle
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appbinding.AppBindingService$Lifecycle took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.tracing.TracingServiceProxy
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.tracing.TracingServiceProxy took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.policy.PermissionPolicyService
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.policy.PermissionPolicyService took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.StagingManager$Lifecycle
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.StagingManager$Lifecycle took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.app.GameManagerService$Lifecycle
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.app.GameManagerService$Lifecycle took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.safetycenter.SafetyCenterService
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.safetycenter.SafetyCenterService took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appsearch.AppSearchModule$Lifecycle
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appsearch.AppSearchModule$Lifecycle took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaCommunicationService
+01-02 10:25:13.606 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaCommunicationService took to complete: 0ms
+01-02 10:25:13.606 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.compat.overrides.AppCompatOverridesService$Lifecycle
+01-02 10:25:13.607 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.compat.overrides.AppCompatOverridesService$Lifecycle took to complete: 0ms
+01-02 10:25:13.607 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.healthconnect.HealthConnectManagerService
+01-02 10:25:13.607 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.healthconnect.HealthConnectManagerService took to complete: 0ms
+01-02 10:25:13.613 D/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.devicelock.DeviceLockService
+01-02 10:25:13.613 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.devicelock.DeviceLockService took to complete: 0ms
+01-02 10:25:13.613 V/SystemServerTimingAsync(  507): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.smartspace.SmartspaceManagerService took to complete: 0ms
+01-02 10:25:13.613 V/SystemServerTimingAsync(  507): ssm.CompletedEventUser-0 took to complete: 41ms
+01-02 10:25:13.639 W/ServiceManagerCppClient(  507): Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10141 pid=0
+01-02 10:25:13.639 D/PermissionCache(  507): checking android.permission.ROTATE_SURFACE_FLINGER for uid=10141 => denied (85 us)
+01-02 10:25:13.639 W/ServiceManagerCppClient(  507): Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10141 pid=0
+01-02 10:25:13.639 D/PermissionCache(  507): checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10141 => denied (13 us)
+01-02 10:25:13.639 W/ServiceManagerCppClient(  507): Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10141 pid=0
+01-02 10:25:13.639 D/PermissionCache(  507): checking android.permission.ACCESS_SURFACE_FLINGER for uid=10141 => denied (10 us)
+01-02 10:25:13.639 I/WindowManager(  507): finishDrawing of relaunch: Window{6edaf35 u0 com.liteplayer.tv/com.b1g.b1gtv.MainActivity} 1078ms
+01-02 10:25:13.649 I/ActivityTaskManager(  507): Displayed com.liteplayer.tv/com.b1g.b1gtv.MainActivity for user 0: +1s664ms
+01-02 10:25:13.650 I/ActivityTaskManager(  507): Fully drawn com.liteplayer.tv/com.b1g.b1gtv.MainActivity: +1s664ms
+01-02 10:25:13.666 D/CompatibilityChangeReporter(  507): Compat change id reported: 214016041; UID 10141; state: ENABLED
+01-02 10:25:13.666 I/ImeTracker(  507): com.liteplayer.tv:dddf78a2: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-02 10:25:13.666 I/ImeTracker(  507): com.liteplayer.tv:dddf78a2: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-02 10:25:13.670 I/ImeTracker( 1060): com.android.launcher3:4689e4f8: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+01-02 10:25:13.670 I/ImeTracker( 1060): com.android.launcher3:4689e4f8: onFailed at PHASE_CLIENT_VIEW_SERVED
+01-02 10:25:13.684 I/flutter ( 2285): B1G screen=login
+01-02 10:25:13.736 W/WindowOnBackDispatcher(  803): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@aad78fe
+01-02 10:25:13.740 D/CoreBackPreview(  507): Window{68981ed u0 Splash Screen com.liteplayer.tv EXITING}: Setting back callback null
+01-02 10:25:13.741 W/InputManager-JNI(  507): Input channel object '68981ed Splash Screen com.liteplayer.tv (client)' was disposed without first being removed with the input manager!
+01-02 10:25:13.776 I/ExoPlayerImpl( 2285): Release 18822f0 [AndroidXMedia3/1.4.1] [emu64x, Android SDK built for x86_64, unknown, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+01-02 10:25:13.778 D/CCodecBuffers( 2285): [c2.android.mp3.decoder#479:1D-Output.Impl[N]] Client returned a buffer it does not own according to our record: 0
+01-02 10:25:13.778 D/CCodecBuffers( 2285): [c2.android.mp3.decoder#479:1D-Output.Impl[N]] Client returned a buffer it does not own according to our record: 1
+01-02 10:25:13.778 D/CCodecBuffers( 2285): [c2.android.mp3.decoder#479:1D-Output.Impl[N]] Client returned a buffer it does not own according to our record: 2
+01-02 10:25:13.778 D/MediaCodec( 2285): keep callback message for reclaim
+01-02 10:25:13.778 I/CCodecConfig( 2285): query failed after returning 7 values (BAD_INDEX)
+01-02 10:25:13.779 W/Codec2Client( 2285): query -- param skipped: index = 1342179345.
+01-02 10:25:13.779 W/Codec2Client( 2285): query -- param skipped: index = 2415921170.
+01-02 10:25:13.779 D/CCodecBufferChannel( 2285): [c2.android.mp3.decoder#479] MediaCodec discarded an unknown buffer
+01-02 10:25:13.780 D/CCodecBufferChannel( 2285): [c2.android.mp3.decoder#479] MediaCodec discarded an unknown buffer
+01-02 10:25:13.780 D/CCodecBufferChannel( 2285): [c2.android.mp3.decoder#479] MediaCodec discarded an unknown buffer
+01-02 10:25:13.780 D/CCodecBufferChannel( 2285): [c2.android.mp3.decoder#479] MediaCodec discarded an unknown buffer
+01-02 10:25:13.792 D/MediaMetricsManagerService(  507): failed to get player_metrics_app_blocklist from DeviceConfig
+01-02 10:25:13.792 V/MediaMetricsManagerService(  507): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+01-02 10:25:13.793 D/MediaMetricsManagerService(  507): failed to get player_metrics_app_blocklist from DeviceConfig
+01-02 10:25:13.793 V/MediaMetricsManagerService(  507): Logging level blocked: Failed to get PLAYER_METRICS_APP_BLOCKLIST.
+01-02 10:25:13.812 D/MediaCodec( 2285): flushMediametrics
+01-02 10:25:13.813 D/MediaCodec( 2285): flushMediametrics
+01-02 10:25:13.813 W/MediaCodec( 2285): no metrics handle found
+01-02 10:25:13.813 I/hw-BpHwBinder(  460): onLastStrongRef automatically unlinking death recipients
+01-02 10:25:13.813 I/hw-BpHwBinder(  460): onLastStrongRef automatically unlinking death recipients
+01-02 10:25:13.814 I/hw-BpHwBinder( 2285): onLastStrongRef automatically unlinking death recipients
+01-02 10:25:13.843 D/AvrcpBrowsablePlayerConnector(  983): Received a message: msg.what=2
+01-02 10:25:13.843 V/AvrcpBrowsablePlayerConnector(  983): Timed out waiting for players
+01-02 10:25:13.843 I/AvrcpBrowsablePlayerConnector(  983): Successfully connected to 0 browsable players.
+01-02 10:25:13.843 I/MediaPlayerList(  983): init: Browsable Player list size is 0
+01-02 10:25:13.878 W/BroadcastLoopers(  507): Found previously unknown looper Thread[appscheduling.default,5,main]
+01-02 10:25:13.927 D/audioserver(  386): FGS Logger Transaction failed
+01-02 10:25:13.927 D/audioserver(  386): -129
+01-02 10:25:13.945 D/audioserver(  386): FGS Logger Transaction failed
+01-02 10:25:13.945 D/audioserver(  386): -129
+01-02 10:25:13.959 I/flutter ( 2285): B1G backend registered
+01-02 10:25:13.970 I/flutter ( 2285): B1G backend config server=none update=0 app=1
+01-02 10:25:14.354 I/logd    (    0): logdr: UID=2000 GID=2000 PID=2371 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-02 10:25:14.555 D/EGL_emulation( 2285): app_time_stats: avg=295.72ms min=64.51ms max=715.38ms count=4
+01-02 10:25:14.825 D/CompatibilityChangeReporter( 1699): Compat change id reported: 253665015; UID 10062; state: ENABLED
+01-02 10:25:14.825 D/CompatibilityChangeReporter( 1699): Compat change id reported: 194532703; UID 10062; state: ENABLED
+01-02 10:25:14.826 D/CompatibilityChangeReporter(  507): Compat change id reported: 253665015; UID 10062; state: ENABLED
+01-02 10:25:14.826 D/CompatibilityChangeReporter(  507): Compat change id reported: 194532703; UID 10062; state: ENABLED
+01-02 10:25:14.989 E/TaskPersister(  507): File error accessing recents directory (directory doesn't exist?).
+01-02 10:25:15.528 D/AvrcpBrowsablePlayerConnector(  983): Received a message: msg.what=2
+01-02 10:25:15.528 V/AvrcpBrowsablePlayerConnector(  983): Timed out waiting for players
+01-02 10:25:15.529 I/AvrcpBrowsablePlayerConnector(  983): Successfully connected to 0 browsable players.
+01-02 10:25:15.529 I/MediaPlayerList(  983): init: Browsable Player list size is 0
+01-02 10:25:15.627 D/EGL_emulation( 2285): app_time_stats: avg=103.92ms min=52.90ms max=266.94ms count=10
+01-02 10:25:16.113 D/ActivityManager(  507): freezing 1486 com.android.music
+01-02 10:25:16.140 D/WifiNl80211Manager(  507): Scan result ready event
+01-02 10:25:16.141 D/WifiNative(  507): Scan result ready event
+01-02 10:25:16.592 D/CompatibilityChangeReporter( 1467): Compat change id reported: 150939131; UID 10071; state: ENABLED
+01-02 10:25:16.592 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.providers.media.documents/root
+01-02 10:25:16.685 D/ActivityManager(  507): freezing 1537 com.android.sdksetup
+01-02 10:25:16.690 D/EGL_emulation( 2285): app_time_stats: avg=74.67ms min=50.97ms max=99.89ms count=14
+01-02 10:25:16.802 D/ActivityManager(  507): freezing 1605 com.android.carrierconfig
+01-02 10:25:16.805 D/android.hardware.audio@7.1-impl.ranchu(  332): threadLoop: entering standby, frames: 166464
+01-02 10:25:17.052 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.externalstorage.documents
+01-02 10:25:17.475 I/servicemanager(    0): Notifying artd they don't (previously: do) have clients when we now have no record of a client
+01-02 10:25:17.285 I/AidlLazyServiceRegistrar( 2259): Process has 0 (of 1 available) client(s) in use after notification artd has clients: 0
+01-02 10:25:17.285 I/AidlLazyServiceRegistrar( 2259): Trying to shut down the service. No clients in use for any service in process.
+01-02 10:25:17.492 I/servicemanager(    0): Unregistering artd
+01-02 10:25:17.493 I/BpBinder(    0): onLastStrongRef automatically unlinking death recipients:
+01-02 10:25:17.289 I/AidlLazyServiceRegistrar( 2259): Unregistered all clients and exiting
+01-02 10:25:17.497 I/init    (    0): Service 'artd' (pid 2259) exited with status 0 oneshot service took 5.576000 seconds in background
+01-02 10:25:17.500 I/init    (    0): Sending signal 9 to service 'artd' (pid 2259) process group...
+01-02 10:25:17.501 I/libprocessgroup(    0): Successfully killed process cgroup uid 1082 pid 2259 in 0ms
+01-02 10:25:17.355 W/BpBinder( 2391): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+01-02 10:25:17.355 W/ProcessState( 2391): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+01-02 10:25:17.385 W/ServiceManagerCppClient(  389): Permission failure: android.permission.CAPTURE_BLACKOUT_CONTENT from uid=2000 pid=2391
+01-02 10:25:17.385 D/PermissionCache(  389): checking android.permission.CAPTURE_BLACKOUT_CONTENT for uid=2000 => denied (3860 us)
+01-02 10:25:17.462 I/hwservicemanager(  134): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+01-02 10:25:17.463 I/Gralloc4( 2391): mapper 4.x is not supported
+01-02 10:25:17.650 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+01-02 10:25:17.738 D/EGL_emulation( 2285): app_time_stats: avg=77.12ms min=52.47ms max=110.45ms count=13
+01-02 10:25:17.742 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.externalstorage.documents
+01-02 10:25:17.744 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.externalstorage.documents
+01-02 10:25:17.745 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.externalstorage.documents
+01-02 10:25:17.751 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.externalstorage.documents
+01-02 10:25:17.752 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.externalstorage.documents
+01-02 10:25:17.760 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.providers.media.documents/root
+01-02 10:25:17.851 D/ProfileInstaller( 2285): Installing profile for com.liteplayer.tv
+01-02 10:25:18.278 D/BufferPoolAccessor2.0(  460): bufferpool2 0x79fd74116378 : 0(0 size) total buffers - 0(0 size) used buffers - 33/36 (recycle/alloc) - 3/36 (fetch/transfer)
+01-02 10:25:18.278 D/BufferPoolAccessor2.0(  460): evictor expired: 1, evicted: 1
+01-02 10:25:18.280 D/BufferPoolAccessor2.0( 2285): bufferpool2 0x719e04c48dc8 : 0(0 size) total buffers - 0(0 size) used buffers - 37/42 (recycle/alloc) - 5/72 (fetch/transfer)
+01-02 10:25:18.280 D/BufferPoolAccessor2.0( 2285): evictor expired: 1, evicted: 1
+01-02 10:25:18.296 D/BufferPoolAccessor2.0(  803): evictor expired: 3, evicted: 0
+01-02 10:25:18.296 D/BufferPoolAccessor2.0(  507): evictor expired: 6, evicted: 0
+01-02 10:25:18.657 D/ActivityManager(  507): freezing 1831 com.android.quicksearchbox
+01-02 10:25:18.660 D/DhcpClient(  957): Received packet: 02:15:b2:00:00:00 OFFER, ip /10.0.2.16, mask /255.255.255.0, DNS servers: /10.0.2.3 , gateways [/10.0.2.2], lease time 86400, domain null
+01-02 10:25:18.660 D/DhcpClient(  957): Received packet: 02:15:b2:00:00:00 ACK: your new IP /10.0.2.16, netmask /255.255.255.0, gateways [/10.0.2.2] DNS servers: /10.0.2.3 , lease time 86400
+01-02 10:25:18.741 D/EGL_emulation( 2285): app_time_stats: avg=80.29ms min=55.12ms max=151.27ms count=12
+01-02 10:25:19.558 I/logd    (    0): logdr: UID=2000 GID=2000 PID=2413 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-02 10:25:19.570 W/AudioFlinger(  386): createTrack_l(): mismatch between requested flags (00000004) and output flags (00000002)
+01-02 10:25:19.578 D/AF::TrackHandle(  386): OpPlayAudio: track:56 usage:13 not muted
+01-02 10:25:19.581 D/audioserver(  386): FGS Logger Transaction failed
+01-02 10:25:19.582 D/audioserver(  386): -129
+01-02 10:25:19.630 D/AudioFlinger(  386): mixer(0x7d4653130930) throttle end: throttle time(33)
+01-02 10:25:19.720 D/ActivityManager(  507): freezing 1184 com.android.cellbroadcastreceiver
+01-02 10:25:19.727 D/StatusBarIconController(  803): ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-02 10:25:19.743 D/audioserver(  386): FGS Logger Transaction failed
+01-02 10:25:19.743 D/audioserver(  386): -129
+01-02 10:25:19.786 D/EGL_emulation( 2285): app_time_stats: avg=72.45ms min=52.09ms max=91.75ms count=14
+01-02 10:25:20.137 D/ActivityManager(  507): freezing 1462 com.android.printspooler
+01-02 10:25:20.219 I/flutter ( 2285): B1G login ok mode=xtream
+01-02 10:25:20.290 I/flutter ( 2285): B1G screen=home profile=main kids=false
+01-02 10:25:20.305 W/WindowOnBackDispatcher( 2285): OnBackInvokedCallback is not enabled for the application.
+01-02 10:25:20.305 W/WindowOnBackDispatcher( 2285): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+01-02 10:25:20.311 I/resolv  (  326): GetAddrInfoHandler::run: {101 101 101 983141 10141 0}
+01-02 10:25:20.323 I/resolv  (  326): res_nmkquery: (QUERY, IN, A)
+01-02 10:25:20.330 I/resolv  (  326): GetAddrInfoHandler::run: {101 101 101 983141 10141 0}
+01-02 10:25:20.334 I/resolv  (  326): res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:25:20.344 I/resolv  (  326): res_nsend: used send_dg 82 terrno: 0
+01-02 10:25:20.344 I/resolv  (  326): doQuery: rcode=0, ancount=2, return value=82
+01-02 10:25:20.457 I/resolv  (  326): res_nsend: used send_dg 58 terrno: 0
+01-02 10:25:20.457 I/resolv  (  326): doQuery: rcode=0, ancount=2, return value=58
+01-02 10:25:20.544 D/ActivityManager(  507): freezing 2088 com.android.carrierdefaultapp
+01-02 10:25:20.567 I/resolv  (  326): GetAddrInfoHandler::run: {101 101 101 983141 10141 0}
+01-02 10:25:20.571 I/resolv  (  326): res_nmkquery: (QUERY, IN, A)
+01-02 10:25:20.577 I/resolv  (  326): res_nsend: used send_dg 52 terrno: 0
+01-02 10:25:20.577 I/resolv  (  326): doQuery: rcode=0, ancount=1, return value=52
+01-02 10:25:20.578 I/resolv  (  326): GetAddrInfoHandler::run: {101 101 101 983141 10141 0}
+01-02 10:25:20.582 I/resolv  (  326): res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:25:20.593 I/resolv  (  326): res_nsend: used send_dg 86 terrno: 0
+01-02 10:25:20.593 I/resolv  (  326): doQuery: rcode=0, ancount=0, return value=86
+01-02 10:25:20.596 I/resolv  (  326): GetAddrInfoHandler::run: {101 101 101 983141 10141 0}
+01-02 10:25:20.602 I/resolv  (  326): res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:25:20.602 I/resolv  (  326): resolv_cache_lookup: FOUND IN CACHE entry=0x747cf082a6d0
+01-02 10:25:20.603 I/resolv  (  326): doQuery: rcode=0, ancount=0, return value=86
+01-02 10:25:21.037 I/logd    (    0): logdr: UID=2000 GID=2000 PID=2436 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-02 10:25:21.138 D/EGL_emulation( 2285): app_time_stats: avg=147.56ms min=55.05ms max=692.62ms count=9
+01-02 10:25:21.569 W/GpuWork (  388): Failed to attach bpf program to power/gpu_work_period tracepoint [2(No such file or directory)]
+01-02 10:25:21.848 I/ProvidersCache( 1467): Updating roots due to change on user 0at content://com.android.providers.media.documents/root
+01-02 10:25:22.153 D/EGL_emulation( 2285): app_time_stats: avg=142.28ms min=131.44ms max=170.02ms count=7
+01-02 10:25:22.423 W/OverlayManager(  507): service 'idmap' died
+01-02 10:25:22.627 I/init    (    0): Sending signal 9 to service 'idmap2d' (pid 440) process group...
+01-02 10:25:22.636 I/libprocessgroup(    0): Successfully killed process cgroup uid 1000 pid 440 in 6ms
+01-02 10:25:22.638 I/init    (    0): Control message: Processed ctl.stop for 'idmap2d' from pid: 507 (system_server)
+01-02 10:25:22.641 I/init    (    0): Service 'idmap2d' (pid 440) received signal 9
+01-02 10:25:22.622 D/android.hardware.audio@7.1-impl.ranchu(  332): threadLoop: entering standby, frames: 315520
+01-02 10:25:22.624 I/DropBoxManagerService(  507): add tag=system_app_strictmode isTagEnabled=true flags=0x2
+01-02 10:25:22.769 D/OomAdjuster(  507): Not killing cached processes
+01-02 10:25:22.904 I/keystore2(  156): system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+01-02 10:25:23.065 W/BpBinder( 2450): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+01-02 10:25:23.065 W/ProcessState( 2450): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+01-02 10:25:23.085 D/ActivityManager(  507): freezing 1762 com.android.externalstorage
+01-02 10:25:23.313 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+01-02 10:25:23.115 I/hwservicemanager(  134): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+01-02 10:25:23.123 I/Gralloc4( 2450): mapper 4.x is not supported
+01-02 10:25:23.281 D/EGL_emulation( 2285): app_time_stats: avg=159.70ms min=131.05ms max=202.55ms count=7
+01-02 10:25:24.319 D/EGL_emulation( 2285): app_time_stats: avg=142.83ms min=130.39ms max=154.82ms count=7
+01-02 10:25:24.419 W/ndroid.settings( 1017): Cleared Reference was only reachable from finalizer (only reported once)
+01-02 10:25:24.767 W/putmethod.latin( 1380): Cleared Reference was only reachable from finalizer (only reported once)
+01-02 10:25:25.080 D/WifiNl80211Manager(  507): Scan result ready event
+01-02 10:25:25.080 D/WifiNative(  507): Scan result ready event
+01-02 10:25:25.288 I/logd    (    0): logdr: UID=2000 GID=2000 PID=2452 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-02 10:25:25.126 D/audioserver(  386): FGS Logger Transaction failed
+01-02 10:25:25.126 D/audioserver(  386): -129
+01-02 10:25:25.227 D/AudioFlinger(  386): mixer(0x7d4653130930) throttle end: throttle time(33)
+01-02 10:25:25.271 I/flutter ( 2285): B1G browse live categories=2
+01-02 10:25:25.282 I/flutter ( 2285): B1G browse live items=4
+01-02 10:25:25.299 D/audioserver(  386): FGS Logger Transaction failed
+01-02 10:25:25.299 D/audioserver(  386): -129
+01-02 10:25:25.422 D/EGL_emulation( 2285): app_time_stats: avg=157.14ms min=131.89ms max=176.20ms count=7
+01-02 10:25:25.507 I/SdkSandboxManager(  507): Reconciling sdk data package directories for 0
+01-02 10:25:26.586 I/logd    (    0): logdr: UID=2000 GID=2000 PID=2461 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-02 10:25:26.483 D/EGL_emulation( 2285): app_time_stats: avg=71.72ms min=39.77ms max=207.86ms count=14
+01-02 10:25:27.487 D/EGL_emulation( 2285): app_time_stats: avg=56.05ms min=36.59ms max=71.96ms count=16
+01-02 10:25:27.919 D/OomAdjuster(  507): Not killing cached processes
+01-02 10:25:28.242 D/android.hardware.audio@7.1-impl.ranchu(  332): threadLoop: entering standby, frames: 463488
+01-02 10:25:28.498 D/EGL_emulation( 2285): app_time_stats: avg=59.07ms min=41.54ms max=90.58ms count=16
+01-02 10:25:28.557 W/BpBinder( 2467): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+01-02 10:25:28.557 W/ProcessState( 2467): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+01-02 10:25:28.849 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+01-02 10:25:28.648 I/hwservicemanager(  134): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+01-02 10:25:28.648 I/Gralloc4( 2467): mapper 4.x is not supported
+01-02 10:25:29.512 D/EGL_emulation( 2285): app_time_stats: avg=63.49ms min=46.09ms max=91.72ms count=15
+01-02 10:25:29.690 D/StatusBarIconController(  803): ignoring old pipeline callbacks, because the new mobile icons are enabled

@@ -1,0 +1,60 @@
+01-02 10:25:11.988 I/ActivityTaskManager(  507): START u0 {flg=0x10000000 cmp=com.liteplayer.tv/com.b1g.b1gtv.MainActivity} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-02 10:25:12.009 V/WindowManagerShell(  803): Transition requested: android.os.BinderProxy@160dbfb TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.liteplayer.tv/com.b1g.b1gtv.MainActivity } baseActivity=ComponentInfo{com.liteplayer.tv/com.b1g.b1gtv.MainActivity} topActivity=ComponentInfo{com.litep
+01-02 10:25:12.121 D/CoreBackPreview(  507): Window{68981ed u0 Splash Screen com.liteplayer.tv}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f1e951e, mPriority=0, mIsAnimationCallback=false}
+01-02 10:25:12.123 I/ActivityManager(  507): Start proc 2285:com.liteplayer.tv/u0a141 for next-top-activity {com.liteplayer.tv/com.b1g.b1gtv.MainActivity}
+01-02 10:25:12.152 I/m.liteplayer.tv( 2285): Using CollectorTypeCC GC.
+01-02 10:25:12.156 W/m.liteplayer.tv( 2285): Unexpected CPU variant for x86: x86_64.
+01-02 10:25:12.156 W/m.liteplayer.tv( 2285): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+01-02 10:25:12.157 E/m.liteplayer.tv( 2285): Not starting debugger since process cannot load the jdwp agent.
+01-02 10:25:12.341 D/nativeloader( 2285): Configuring clns-6 for other apk /data/app/~~LPlFUYYoBZcYt9afxktqYw==/com.liteplayer.tv-lbjo_SNp0b7rmhe_ZE3p7A==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~LPlFUYYoBZcYt9afxktqYw==/com.liteplayer.tv-lbjo_SNp0b7rmhe_ZE3p7A==/lib/x86_64:/data/app/~~LPlFUYYoBZcYt9afxktqYw==/com.liteplayer.tv-lbjo_SNp0b7rmhe_ZE3p7A==/base.apk!/l
+01-02 10:25:12.347 I/SafetyLabelChangedBroadcastReceiver(  818): received broadcast packageName: com.liteplayer.tv, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+01-02 10:25:12.363 V/GraphicsEnvironment( 2285): ANGLE GameManagerService for com.liteplayer.tv: false
+01-02 10:25:12.363 V/GraphicsEnvironment( 2285): com.liteplayer.tv is not listed in per-application setting
+01-02 10:25:12.399 I/SdkSandboxManager(  507): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10141, mPackageName='com.liteplayer.tv, mAppProcessToken='null'}
+01-02 10:25:12.537 V/WindowManager(  507): Sent Transition #6 createdAt=01-02 10:25:11.984 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.liteplayer.tv/com.b1g.b1gtv.MainActivity } baseActivity=ComponentInfo{com.liteplayer.tv/com.b1g.b1gtv.MainActivity} topActivity=ComponentInfo{com.lit
+01-02 10:25:12.537 V/WindowManager(  507):     info={id=6 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{6a9435f Task{b3756b #8 type=standard I=com.liteplayer.tv/com.b1g.b1gtv.MainActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x5a048e1 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{WCT{RemoteToken{1edde75 Task{3fd8753 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=
+01-02 10:25:12.551 W/m.liteplayer.tv( 2285): type=1400 audit(0.0:15): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=48615 scontext=u:r:untrusted_app:s0:c141,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=com.liteplayer.tv
+01-02 10:25:12.635 I/flutter ( 2285): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+01-02 10:25:12.724 D/CoreBackPreview(  507): Window{7766aad u0 com.liteplayer.tv/com.b1g.b1gtv.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cb6d106, mPriority=0, mIsAnimationCallback=false}
+01-02 10:25:12.793 D/nativeloader( 2285): Configuring clns-7 for other apk . target_sdk_version=36, uses_libraries=, library_path=/data/app/~~LPlFUYYoBZcYt9afxktqYw==/com.liteplayer.tv-lbjo_SNp0b7rmhe_ZE3p7A==/lib/x86_64:/data/app/~~LPlFUYYoBZcYt9afxktqYw==/com.liteplayer.tv-lbjo_SNp0b7rmhe_ZE3p7A==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.liteplayer.tv
+01-02 10:25:12.830 W/InputManager-JNI(  507): Input channel object '7766aad com.liteplayer.tv/com.b1g.b1gtv.MainActivity (client)' was disposed without first being removed with the input manager!
+01-02 10:25:12.833 I/WindowManager(  507): setOnBackInvokedCallback(): No window state for package:com.liteplayer.tv
+01-02 10:25:12.869 I/flutter ( 2285): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+01-02 10:25:12.912 D/CoreBackPreview(  507): Window{6edaf35 u0 com.liteplayer.tv/com.b1g.b1gtv.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d799894, mPriority=0, mIsAnimationCallback=false}
+01-02 10:25:12.990 I/flutter ( 2285): B1G voice microphone=no
+01-02 10:25:13.003 W/m.liteplayer.tv( 2285): type=1400 audit(0.0:16): avc:  denied  { search } for  name="net" dev="sysfs" ino=6878 scontext=u:r:untrusted_app:s0:c141,c256,c512,c768 tcontext=u:object_r:sysfs_net:s0 tclass=dir permissive=0 app=com.liteplayer.tv
+01-02 10:25:13.011 W/m.liteplayer.tv( 2285): type=1400 audit(0.0:17): avc:  denied  { search } for  name="net" dev="sysfs" ino=6878 scontext=u:r:untrusted_app:s0:c141,c256,c512,c768 tcontext=u:object_r:sysfs_net:s0 tclass=dir permissive=0 app=com.liteplayer.tv
+01-02 10:25:13.022 I/flutter ( 2285): B1G backend register hwid=yes mac=no
+01-02 10:25:13.026 I/ExoPlayerImpl( 2285): Init 18822f0 [AndroidXMedia3/1.4.1] [emu64x, Android SDK built for x86_64, unknown, 34]
+01-02 10:25:13.072 D/CarrierSvcBindHelper( 1007): onPackageAdded: com.liteplayer.tv
+01-02 10:25:13.091 D/ImsResolver( 1007): maybeAddedImsService, packageName: com.liteplayer.tv
+01-02 10:25:13.124 D/CarrierSvcBindHelper( 1007): onPackageModified: com.liteplayer.tv
+01-02 10:25:13.129 D/ImsResolver( 1007): maybeAddedImsService, packageName: com.liteplayer.tv
+01-02 10:25:13.197 I/DMCodecAdapterFactory( 2285): Creating an asynchronous MediaCodec adapter for track type audio
+01-02 10:25:13.247 I/MediaCodec( 2285): MediaCodec will operate in async mode
+01-02 10:25:13.247 D/MediaCodec( 2285): flushMediametrics
+01-02 10:25:13.249 D/MediaCodec( 2285): keep callback message for reclaim
+01-02 10:25:13.639 I/WindowManager(  507): finishDrawing of relaunch: Window{6edaf35 u0 com.liteplayer.tv/com.b1g.b1gtv.MainActivity} 1078ms
+01-02 10:25:13.649 I/ActivityTaskManager(  507): Displayed com.liteplayer.tv/com.b1g.b1gtv.MainActivity for user 0: +1s664ms
+01-02 10:25:13.650 I/ActivityTaskManager(  507): Fully drawn com.liteplayer.tv/com.b1g.b1gtv.MainActivity: +1s664ms
+01-02 10:25:13.666 I/ImeTracker(  507): com.liteplayer.tv:dddf78a2: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-02 10:25:13.666 I/ImeTracker(  507): com.liteplayer.tv:dddf78a2: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-02 10:25:13.684 I/flutter ( 2285): B1G screen=login
+01-02 10:25:13.740 D/CoreBackPreview(  507): Window{68981ed u0 Splash Screen com.liteplayer.tv EXITING}: Setting back callback null
+01-02 10:25:13.741 W/InputManager-JNI(  507): Input channel object '68981ed Splash Screen com.liteplayer.tv (client)' was disposed without first being removed with the input manager!
+01-02 10:25:13.776 I/ExoPlayerImpl( 2285): Release 18822f0 [AndroidXMedia3/1.4.1] [emu64x, Android SDK built for x86_64, unknown, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+01-02 10:25:13.778 D/MediaCodec( 2285): keep callback message for reclaim
+01-02 10:25:13.779 D/CCodecBufferChannel( 2285): [c2.android.mp3.decoder#479] MediaCodec discarded an unknown buffer
+01-02 10:25:13.780 D/CCodecBufferChannel( 2285): [c2.android.mp3.decoder#479] MediaCodec discarded an unknown buffer
+01-02 10:25:13.780 D/CCodecBufferChannel( 2285): [c2.android.mp3.decoder#479] MediaCodec discarded an unknown buffer
+01-02 10:25:13.780 D/CCodecBufferChannel( 2285): [c2.android.mp3.decoder#479] MediaCodec discarded an unknown buffer
+01-02 10:25:13.812 D/MediaCodec( 2285): flushMediametrics
+01-02 10:25:13.813 D/MediaCodec( 2285): flushMediametrics
+01-02 10:25:13.813 W/MediaCodec( 2285): no metrics handle found
+01-02 10:25:13.959 I/flutter ( 2285): B1G backend registered
+01-02 10:25:13.970 I/flutter ( 2285): B1G backend config server=none update=0 app=1
+01-02 10:25:17.851 D/ProfileInstaller( 2285): Installing profile for com.liteplayer.tv
+01-02 10:25:20.219 I/flutter ( 2285): B1G login ok mode=xtream
+01-02 10:25:20.290 I/flutter ( 2285): B1G screen=home profile=main kids=false
+01-02 10:25:25.271 I/flutter ( 2285): B1G browse live categories=2
+01-02 10:25:25.282 I/flutter ( 2285): B1G browse live items=4
