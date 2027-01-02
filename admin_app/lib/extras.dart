@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'i18n.dart';
 
 import 'api.dart';
 import 'main.dart' show toast;
-import 'more.dart' show Panel, TvDevice;
+import 'more.dart' show Panel, TvDevice, confirm;
 import 'users.dart' show UsersApi;
 
 const _card = Color(0xFF1B1113);
@@ -236,5 +238,282 @@ Future<bool> moveClientDialog(BuildContext context, TvDevice d) async {
   } catch (e) {
     if (context.mounted) toast(context, '$e', error: true);
     return false;
+  }
+}
+
+
+// ------------------------------------------------------------------------------ applications
+
+/// Applications from the "Apply for access" form on the website (super admin only).
+/// Approve = the account is created with the username and password the person chose, then
+/// WhatsApp opens with the download link.
+class ApplicationsPage extends StatefulWidget {
+  const ApplicationsPage({super.key});
+  @override
+  State<ApplicationsPage> createState() => _ApplicationsPageState();
+}
+
+class _ApplicationsPageState extends State<ApplicationsPage> {
+  List<Map<String, dynamic>>? _rows;
+  String? _error;
+  String _busyId = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final j = await Api.call('/panel/applications');
+      final l = (j['applications'] as List?) ?? const [];
+      if (!mounted) return;
+      setState(() {
+        _rows = [for (final x in l) if (x is Map) Map<String, dynamic>.from(x)];
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  Future<void> _openWhatsApp(String url) async {
+    final u = Uri.tryParse(url);
+    if (u == null || !await launchUrl(u, mode: LaunchMode.externalApplication)) {
+      if (mounted) toast(context, 'Could not open WhatsApp', error: true);
+    }
+  }
+
+  Future<void> _approve(Map<String, dynamic> a) async {
+    var level = 'subreseller';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text('Approve ${a['name']}?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('The account "${a['username']}" is created with the password they chose. WhatsApp opens with the download link.'),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, children: [
+                ChoiceChip(label: const Text('Sub-reseller'), selected: level == 'subreseller', onSelected: (_) => setD(() => level = 'subreseller')),
+                ChoiceChip(label: const Text('Reseller'), selected: level == 'reseller', onSelected: (_) => setD(() => level = 'reseller')),
+              ]),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Approve')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    await _run(a, 'approve', {'id': '${a['id']}', 'level': level});
+  }
+
+  Future<void> _reject(Map<String, dynamic> a) async {
+    if (await confirm(context, 'Reject the application of ${a['name']}? Nothing is sent to them.') != true) return;
+    await _run(a, 'reject', {'id': '${a['id']}'});
+  }
+
+  Future<void> _resend(Map<String, dynamic> a) => _run(a, 'approve', {'id': '${a['id']}'});
+
+  Future<void> _run(Map<String, dynamic> a, String what, Map<String, dynamic> body) async {
+    setState(() => _busyId = '${a['id']}');
+    try {
+      final j = await Api.call('/panel/applications/$what', body: body);
+      if (!mounted) return;
+      toast(context, '${j['message'] ?? 'Done'}');
+      await _load();
+      final wa = '${j['whatsapp_url'] ?? ''}';
+      if (what == 'approve' && wa.isNotEmpty) await _openWhatsApp(wa);
+    } catch (e) {
+      if (mounted) toast(context, '$e', error: true);
+    } finally {
+      if (mounted) setState(() => _busyId = '');
+    }
+  }
+
+  String _when(dynamic t) {
+    final s = (t as num?)?.toInt() ?? 0;
+    if (s <= 0) return '';
+    final d = DateTime.fromMillisecondsSinceEpoch(s * 1000);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  Widget _line(IconData icon, String text, {VoidCallback? onTap}) {
+    if (text.trim().isEmpty) return const SizedBox.shrink();
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 16, color: _muted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(color: onTap != null ? const Color(0xFF7CC4FF) : null))),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Applications')),
+      body: rows == null
+          ? Center(child: _error != null ? Padding(padding: const EdgeInsets.all(24), child: Text(_error!)) : const CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: rows.isEmpty
+                  ? ListView(children: const [
+                      Padding(padding: EdgeInsets.all(40), child: Center(child: Text('No applications yet.', style: TextStyle(color: _muted)))),
+                    ])
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      itemCount: rows.length,
+                      itemBuilder: (_, i) {
+                        final a = rows[i];
+                        final st = '${a['status']}';
+                        final isNew = st == 'new';
+                        final busy = _busyId == '${a['id']}';
+                        final color = isNew ? _amber : (st == 'approved' ? _green : _muted);
+                        final label = isNew ? 'New' : (st == 'approved' ? 'Approved' : 'Rejected');
+                        final wa = '${a['whatsapp'] ?? ''}';
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: _card,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: color.withValues(alpha: 0.5)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                Expanded(child: Text('${a['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                  decoration: BoxDecoration(color: color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
+                                  child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                ),
+                              ]),
+                              const SizedBox(height: 6),
+                              _line(Icons.chat_rounded, wa.isEmpty ? '' : '+$wa (tap: open WhatsApp)',
+                                  onTap: wa.isEmpty ? null : () => _openWhatsApp('https://wa.me/$wa')),
+                              _line(Icons.mail_outline_rounded, '${a['email'] ?? ''}',
+                                  onTap: () async {
+                                    await Clipboard.setData(ClipboardData(text: '${a['email']}'));
+                                    if (context.mounted) toast(context, 'Email copied');
+                                  }),
+                              _line(Icons.person_outline_rounded, 'Username: ${a['username']}'),
+                              _line(Icons.business_rounded, [a['company'], a['country']].where((x) => '${x ?? ''}'.isNotEmpty).join(' · ')),
+                              _line(Icons.language_rounded, '${a['website'] ?? ''}'),
+                              _line(Icons.notes_rounded, '${a['notes'] ?? ''}'),
+                              _line(Icons.schedule_rounded, _when(a['time'])),
+                              const SizedBox(height: 8),
+                              if (busy)
+                                const Center(child: Padding(padding: EdgeInsets.all(6), child: CircularProgressIndicator()))
+                              else if (isNew)
+                                Row(children: [
+                                  Expanded(
+                                    child: FilledButton.icon(
+                                      onPressed: () => _approve(a),
+                                      icon: const Icon(Icons.check_rounded),
+                                      label: const Text('Approve'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  OutlinedButton(onPressed: () => _reject(a), child: const Text('Reject')),
+                                ])
+                              else if (st == 'approved')
+                                OutlinedButton.icon(
+                                  onPressed: () => _resend(a),
+                                  icon: const Icon(Icons.send_rounded),
+                                  label: const Text('Send the WhatsApp message again'),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+    );
+  }
+}
+
+/// Box at the bottom of Home (super admin): how many applications wait, tap to open them.
+class ApplicationsCard extends StatefulWidget {
+  const ApplicationsCard({super.key});
+  @override
+  State<ApplicationsCard> createState() => _ApplicationsCardState();
+}
+
+class _ApplicationsCardState extends State<ApplicationsCard> {
+  int _new = -1;
+  List<Map<String, dynamic>> _latest = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final j = await Api.call('/panel/applications');
+      final l = (j['applications'] as List?) ?? const [];
+      final rows = [for (final x in l) if (x is Map) Map<String, dynamic>.from(x)];
+      if (!mounted) return;
+      setState(() {
+        _new = (j['new'] as num?)?.toInt() ?? 0;
+        _latest = rows.where((r) => r['status'] == 'new').take(3).toList();
+      });
+    } catch (_) {
+      if (mounted) setState(() => _new = -1);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_new < 0) return const SizedBox.shrink();
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () async {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ApplicationsPage()));
+        _load();
+      },
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: (_new > 0 ? _amber : _line).withValues(alpha: 0.6)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(Icons.how_to_reg_rounded, color: _new > 0 ? _amber : _muted),
+              const SizedBox(width: 10),
+              const Expanded(child: Text('Applications', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+              Text(_new > 0 ? '$_new new' : 'none waiting', style: TextStyle(color: _new > 0 ? _amber : _muted, fontWeight: FontWeight.w700)),
+              const Icon(Icons.chevron_right_rounded, color: _muted),
+            ]),
+            for (final a in _latest)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 34),
+                child: Text('${a['name']} · +${a['whatsapp']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted)),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
