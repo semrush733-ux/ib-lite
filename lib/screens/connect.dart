@@ -312,7 +312,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
               child: Padding(padding: EdgeInsets.fromLTRB(0, 18, 22, 0), child: PrivacyButton(color: Color(0xCC1A0608))),
             ),
           ),
-          const Positioned.fill(child: IgnorePointer(child: ExcludeFocus(child: RunningPuppy(size: 88)))),
+          const Positioned.fill(child: IgnorePointer(child: ExcludeFocus(child: RunningPuppy()))),
         ],
       ),
     ));
